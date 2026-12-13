@@ -118,7 +118,7 @@ firebase.initializeApp({
 const auth=firebase.auth(),db=firebase.firestore();
 const $=id=>document.getElementById(id);
 const names=["Mario","Tina"],HOME=[47.556,7.575];
-let quests=[],places=[],me=0,tab="in",sel=null,draft=null,auto=false,map,pins,spots,stops=[],actx=null;
+let quests=[],places=[],me=0,tab="in",sel=null,draft=null,auto=false,spot=null,target=null,map,pins,spots,stops=[],actx=null;
 try{me=+localStorage.getItem("me")||0}catch(e){}
 function el(t,text,cls){const e=document.createElement(t);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
 const status=t=>$("status").textContent=t,hint=t=>$("pinmsg").textContent=t;
@@ -149,7 +149,7 @@ function initMap(){
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
   spots=L.layerGroup().addTo(map);pins=L.layerGroup().addTo(map);
   map.on("click",e=>{
-    if(draft||sel){dropDraft();sel=null;render();return}
+    if(draft||sel||spot){dropDraft();sel=spot=null;render();return}
     draft=[e.latlng.lat,e.latlng.lng];
     if(!$("place").value.trim()||auto){$("place").value="Pinned spot";auto=true}
     hint("Pin set. Fill in the form below.");render()});
@@ -157,7 +157,7 @@ function initMap(){
 const marker=(pos,icon,cls,size,layer)=>L.marker(pos,{icon:L.divIcon({className:"",iconSize:[size,size],html:(()=>{const d=el("div",icon,cls);d.style.width=d.style.height=size+"px";return d})()})}).addTo(layer);
 function dropDraft(){if(!draft)return;draft=null;hint("");if(auto){$("place").value="";auto=false}}
 function centre(pos){map.setView(pos,Math.max(map.getZoom(),16))}
-function choose(p){sel=null;draft=[p.lat,p.lon];auto=false;$("place").value=p.n;$("sug").textContent="";hint("📍 "+p.n);centre(draft);render()}
+function choose(p){sel=spot=null;draft=[p.lat,p.lon];auto=false;$("place").value=p.n;$("sug").textContent="";hint("📍 "+p.n);centre(draft);render()}
 async function geocode(q){
   const u="https://nominatim.openstreetmap.org/search?format=json&limit=1&viewbox=7.40,47.68,7.80,47.45&q="+encodeURIComponent(q);
   const r=await fetch(u);if(!r.ok)throw new Error("search unavailable");
@@ -179,21 +179,25 @@ $("find").onclick=async()=>{const q=$("place").value.trim();if(!q)return hint("T
   catch(e){hint("Search failed. Tap the map instead.")}};
 
 /* screen */
-function mini(){const B=$("mini"),q=quests.find(x=>x.id===sel);B.hidden=!q;B.textContent="";if(!q)return;
+function missionFor(i){const p=spot;target=i;tab="out";choose(p);$("form").scrollIntoView({behavior:"smooth",block:"start"});$("title").focus({preventScroll:true})}
+function mini(){const B=$("mini"),q=quests.find(x=>x.id===sel);B.hidden=!q&&!spot;B.textContent="";
+  if(spot){B.append(el("b",spot.icon+" "+spot.n),el("span",spot.addr));
+    names.forEach((n,i)=>{const b=el("button","Create mission for "+n,"primary");b.type="button";b.onclick=()=>missionFor(i);B.append(b)});return}
+  if(!q)return;
   B.append(el("b",q.icon+" "+q.title),el("span",`For ${names[q.to]} · ${q.pts} pts`));
   if(q.place)B.append(el("span","📍 "+q.place));if(q.reward)B.append(el("span","🎁 "+q.reward));
   const m=el("button","See more");m.type="button";m.onclick=()=>{tab=q.done?"done":q.to===me?"in":"out";render();$("q-"+q.id)?.scrollIntoView({behavior:"smooth",block:"center"})};B.append(m)}
-function select(q){dropDraft();sel=q.id;render()}
+function select(q){dropDraft();spot=null;sel=q.id;render()}
 function render(){
   if(!map)return;
   mini();
   [0,1].forEach(i=>$("me"+i).setAttribute("aria-pressed",me===i));
   [["fIn","in"],["fOut","out"],["fDone","done"]].forEach(([id,t])=>$(id).setAttribute("aria-pressed",tab===t));
-  $("newh").textContent="New mission for "+names[1-me];
+  $("newh").textContent="New mission for "+names[target??1-me];
   $("score").textContent="";
   [0,1].forEach(i=>{const d=el("div",names[i]);d.append(el("b",total(i)+" pts"));$("score").append(d)});
   spots.clearLayers();pins.clearLayers();$("saved").textContent="";
-  places.forEach(p=>{marker([p.lat,p.lon],p.icon,"mk",26,spots).bindTooltip(el("span",p.n)).on("click",()=>choose(p));
+  places.forEach(p=>{marker([p.lat,p.lon],p.icon,"mk",26,spots).bindTooltip(el("span",p.n)).on("click",()=>{dropDraft();sel=null;spot=p;render()});
     const b=el("button","Remove "+p.n);b.type="button";b.onclick=()=>write(db.doc("places/"+p.id).delete());$("saved").append(b)});
   quests.filter(q=>!q.done&&q.lat!=null&&(q.to===me||q.id===sel)).forEach(q=>
     marker([q.lat,q.lon],q.icon,"pin"+(q.id===sel?" on":""),38,pins).setZIndexOffset(1000).on("click",()=>select(q)));
@@ -240,15 +244,15 @@ function celebrate(q,ac){fanfare(ac);
   const ok=el("button","Continue","primary");ok.onclick=()=>o.remove();box.append(ok);o.append(box);document.body.append(o);ok.focus()}
 
 /* controls */
-[0,1].forEach(i=>$("me"+i).onclick=()=>{me=i;try{localStorage.setItem("me",i)}catch(e){}render()});
+[0,1].forEach(i=>$("me"+i).onclick=()=>{me=i;target=null;try{localStorage.setItem("me",i)}catch(e){}render()});
 [["fIn","in"],["fOut","out"],["fDone","done"]].forEach(([id,t])=>$(id).onclick=()=>{tab=t;render()});
 $("home").onclick=()=>map.setView(HOME,13);
 $("form").onsubmit=async e=>{e.preventDefault();$("send").disabled=true;
   const place=$("place").value.trim(),known=exact(place);
   let pos=draft||(known&&[known.lat,known.lon]);
   if(!pos&&place){try{const r=await geocode(place);if(r)pos=[r.lat,r.lon]}catch(x){}}
-  write(db.collection("quests").add({title:$("title").value.trim(),note:$("note").value.trim(),place,reward:$("reward").value.trim(),icon:$("icon").value,pts:+$("pts").value,to:1-me,done:false,at:Date.now(),...(pos?{lat:pos[0],lon:pos[1]}:{})}));
-  $("form").reset();draft=null;auto=false;hint("");tab="out";$("send").disabled=false;render()};
+  write(db.collection("quests").add({title:$("title").value.trim(),note:$("note").value.trim(),place,reward:$("reward").value.trim(),icon:$("icon").value,pts:+$("pts").value,to:target??1-me,done:false,at:Date.now(),...(pos?{lat:pos[0],lon:pos[1]}:{})}));
+  const sentTo=target??1-me;$("form").reset();draft=null;auto=false;target=null;hint("");tab=sentTo===me?"in":"out";$("send").disabled=false;render()};
 $("impb").onclick=async()=>{const lines=$("imp").value.split("\n").filter(l=>l.trim()),bad=[];$("impb").disabled=true;
   for(const line of lines){const [icon,n,addr]=line.split("|").map(x=>(x||"").trim());
     status("Adding "+(n||line)+"…");
