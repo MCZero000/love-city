@@ -69,9 +69,10 @@ form{display:grid;gap:10px}
 <main id="app" hidden>
   <header><img id="cover" alt="Our cover picture" hidden><h1>Love<br>City <span>VI</span></h1><div>Mario &amp; Tina</div></header>
   <p id="status" class="tag" role="status"></p>
+  <button type="button" id="alert" class="primary" hidden></button>
   <div class="score" id="score"></div>
   <div class="wrap"><div id="map"></div><div id="mini" hidden></div></div>
-  <div class="row"><button type="button" id="home">🏠 Basel</button><span class="tag">Tap a place icon to create a mission there, or tap the map to pin a spot. (v2)</span></div>
+  <div class="row"><button type="button" id="home">🏠 Basel</button><span class="tag">Tap a place icon to create a mission there, or tap the map to pin a spot. (v4)</span></div>
   <div class="row"><span class="tag">I am</span><button id="me0" type="button">Mario</button><button id="me1" type="button">Tina</button></div>
   <div class="row"><button id="fIn" type="button">For me</button><button id="fOut" type="button">I sent</button><button id="fDone" type="button">Completed</button></div>
   <div id="list" style="display:grid;gap:10px"></div>
@@ -84,6 +85,7 @@ form{display:grid;gap:10px}
     <label>Place (optional)<input id="place" maxlength="120" placeholder="Saved place or any address" autocomplete="off"></label>
     <div id="sug"></div>
     <div class="row"><button type="button" id="find">🔎 Find on map</button><span id="pinmsg" class="tag" role="status"></span></div>
+    <div class="row" style="flex-wrap:nowrap"><label style="flex:1">Date (optional)<input id="date" type="date"></label><label style="flex:1">Time (optional)<input id="time" type="time"></label></div>
     <label>Reward (optional)<input id="reward" maxlength="60" placeholder="Write your own reward"></label>
     <div class="row" style="flex-wrap:nowrap">
       <label style="flex:1">Type<select id="icon"><option value="☕">☕ Food &amp; drink</option><option value="🛒">🛒 Shopping</option><option value="🧺">🧺 Home</option><option value="🧸">🧸 Kid</option><option value="💘">💘 Romance</option></select></label>
@@ -97,6 +99,8 @@ form{display:grid;gap:10px}
       <label>Saved places, one per line: icon | name | address<textarea id="imp" rows="6"></textarea></label>
       <button type="button" id="impb">Add these places</button>
       <div id="saved" class="row"></div>
+      <label>Email script link<input id="hook" placeholder="https://script.google.com/macros/s/…/exec"></label>
+      <button type="button" id="hookb">Save email link</button>
       <button type="button" id="out">Sign out</button>
     </div>
   </details>
@@ -118,7 +122,7 @@ firebase.initializeApp({
 const auth=firebase.auth(),db=firebase.firestore();
 const $=id=>document.getElementById(id);
 const names=["Mario","Tina"],HOME=[47.556,7.575];
-let quests=[],places=[],me=0,tab="in",sel=null,draft=null,auto=false,spot=null,target=null,map,pins,spots,stops=[],actx=null;
+let hook="",seen=null,quests=[],places=[],me=0,tab="in",sel=null,draft=null,auto=false,spot=null,target=null,map,pins,spots,stops=[],actx=null;
 try{me=+localStorage.getItem("me")||0}catch(e){}
 function el(t,text,cls){const e=document.createElement(t);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
 const status=t=>$("status").textContent=t,hint=t=>$("pinmsg").textContent=t;
@@ -137,8 +141,9 @@ auth.onAuthStateChanged(u=>{
   if(!u)return;
   initMap();
   stops.push(
-    db.collection("quests").onSnapshot(s=>{quests=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.at-a.at);render()},fail),
+    db.collection("quests").onSnapshot(s=>{const ids=s.docs.map(d=>d.id);if(seen)s.docs.forEach(d=>{if(!seen.has(d.id))arrived(d.data())});if(seen||!s.metadata?.fromCache)seen=new Set(ids);quests=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.at-a.at);render()},fail),
     db.collection("places").onSnapshot(s=>{places=s.docs.map(d=>({...d.data(),id:d.id}));render()},fail),
+    db.doc("settings/mail").onSnapshot(d=>{hook=(d.exists&&d.data().url)||"";$("hook").value=hook},fail),
     db.doc("settings/cover").onSnapshot(d=>{const src=d.exists&&d.data().src;if(src&&src.startsWith("data:image/")){$("cover").src=src;$("cover").hidden=false}},fail));
 });
 
@@ -186,6 +191,7 @@ function mini(){const B=$("mini"),q=quests.find(x=>x.id===sel);B.hidden=!q&&!spo
   if(!q)return;
   B.append(el("b",q.icon+" "+q.title),el("span",`For ${names[q.to]} · ${q.pts} pts`));
   if(q.place)B.append(el("span","📍 "+q.place));if(q.reward)B.append(el("span","🎁 "+q.reward));
+  if(q.due&&!q.done)B.append(timer(q));
   const m=el("button","See more");m.type="button";m.onclick=()=>{tab=q.done?"done":q.to===me?"in":"out";render();$("q-"+q.id)?.scrollIntoView({behavior:"smooth",block:"center"})};B.append(m)}
 function select(q){dropDraft();spot=null;sel=q.id;render()}
 function render(){
@@ -212,10 +218,12 @@ function render(){
     if(q.note)c.append(el("div",q.note));
     if(q.place)c.append(el("div","📍 "+q.place));
     if(q.reward)c.append(el("div","🎁 Reward: "+q.reward));
+    if(q.due){c.append(el("div","🗓 By "+(q.dayOnly?new Date(q.due).toLocaleDateString([],{weekday:"short",day:"numeric",month:"short"}):when(q.due))));if(!q.done)c.append(timer(q))}
     const r=el("div",null,"row");
     if(q.lat!=null){const v=el("button","Show on map");v.onclick=()=>{select(q);centre([q.lat,q.lon]);$("map").scrollIntoView({behavior:"smooth",block:"center"})};
       const a=el("a","Directions","btn");a.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q.lat+","+q.lon);a.target="_blank";a.rel="noopener";r.append(v,a)}
     if(!q.done&&q.to===me){const b=el("button","Mission complete","primary");b.onclick=()=>{const ac=audio();celebrate(q,ac);write(db.doc("quests/"+q.id).update({done:true}))};r.append(b)}
+    if(q.due&&!q.done){const g=el("a","📅 Add to calendar","btn");g.href=calendar(q);g.target="_blank";g.rel="noopener";r.append(g)}
     const x=el("button",q.done?"Delete":"Cancel");let armed=false;
     x.onclick=()=>{if(!armed){armed=true;x.textContent="Tap again to remove";return}write(db.doc("quests/"+q.id).delete())};
     r.append(x);c.append(r);L_.append(c)});
@@ -243,6 +251,30 @@ function celebrate(q,ac){fanfare(ac);
     el("p",q.reward?`🎁 Reward unlocked: ${q.reward}`:"No reward on this one, just glory and love 💘"));
   const ok=el("button","Continue","primary");ok.onclick=()=>o.remove();box.append(ok);o.append(box);document.body.append(o);ok.focus()}
 
+/* deadline, calendar, alerts, email */
+const when=t=>new Date(t).toLocaleString([],{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+function left(t){let n=Math.floor((t-Date.now())/1000);if(n<=0)return "⏰ Time's up!";
+  const d=Math.floor(n/86400),h=Math.floor(n%86400/3600),m=Math.floor(n%3600/60);
+  return "⏱ "+(d?d+"d ":"")+(d||h?h+"h ":"")+m+"m "+(d?"":n%60+"s ")+"left"}
+function timer(q){const e=el("b",left(q.due));e.dataset.due=q.due;return e}
+setInterval(()=>document.querySelectorAll("[data-due]").forEach(e=>e.textContent=left(+e.dataset.due)),1000);
+function deadline(){let d=$("date").value;const t=$("time").value;if(!d&&!t)return{due:null,dayOnly:false};
+  const today=new Date(),pad=n=>String(n).padStart(2,"0");if(!d)d=today.getFullYear()+"-"+pad(today.getMonth()+1)+"-"+pad(today.getDate());
+  let due=new Date(d+"T"+(t||"23:59")).getTime();if(!$("date").value&&due<Date.now())due+=864e5;return{due,dayOnly:!t}}
+const ymd=t=>{const d=new Date(t),pad=n=>String(n).padStart(2,"0");return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())};
+const stamp=t=>new Date(t).toISOString().replace(/[-:]|\.\d{3}/g,"");
+function calendar(q){return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent("Love City: "+q.title)+
+  "&dates="+(q.dayOnly?ymd(q.due)+"/"+ymd(q.due+9e5):stamp(q.due)+"/"+stamp(q.due+18e5))+"&details="+encodeURIComponent(q.note||"")+"&location="+encodeURIComponent(q.place&&q.place!=="Pinned spot"?q.place:q.lat!=null?q.lat+","+q.lon:"")}
+function arrived(q){if(q.to!==me||q.done)return;const a=$("alert");a.textContent="🔔 New mission: "+q.title+" (tap)";a.hidden=false;
+  try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
+  if(actx)fanfare(actx);a.onclick=()=>{a.hidden=true;tab="in";render();$("list").scrollIntoView({behavior:"smooth"})}}
+document.addEventListener("click",()=>audio(),{once:true});
+async function email(q){if(!hook)return;
+  try{const token=await auth.currentUser.getIdToken();
+    await fetch(hook,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({token,...q,from:names[me]})});status("Mission sent. Email requested.")}
+  catch(e){status("Mission saved, but the email request failed.")}}
+$("hookb").onclick=()=>{const url=$("hook").value.trim();if(url&&!url.startsWith("https://script.google.com/"))return status("That isn't a Google script link.");write(db.doc("settings/mail").set({url}));status("Email link saved.")};
+
 /* controls */
 [0,1].forEach(i=>$("me"+i).onclick=()=>{me=i;target=null;try{localStorage.setItem("me",i)}catch(e){}render()});
 [["fIn","in"],["fOut","out"],["fDone","done"]].forEach(([id,t])=>$(id).onclick=()=>{tab=t;render()});
@@ -251,7 +283,9 @@ $("form").onsubmit=async e=>{e.preventDefault();$("send").disabled=true;
   const place=$("place").value.trim(),known=exact(place);
   let pos=draft||(known&&[known.lat,known.lon]);
   if(!pos&&place){try{const r=await geocode(place);if(r)pos=[r.lat,r.lon]}catch(x){}}
-  write(db.collection("quests").add({title:$("title").value.trim(),note:$("note").value.trim(),place,reward:$("reward").value.trim(),icon:$("icon").value,pts:+$("pts").value,to:target??1-me,done:false,at:Date.now(),...(pos?{lat:pos[0],lon:pos[1]}:{})}));
+  const {due,dayOnly}=deadline();
+  const quest={title:$("title").value.trim(),note:$("note").value.trim(),place,reward:$("reward").value.trim(),icon:$("icon").value,pts:+$("pts").value,to:target??1-me,done:false,at:Date.now(),due,dayOnly,...(pos?{lat:pos[0],lon:pos[1]}:{})};
+  write(db.collection("quests").add(quest));email(quest);
   const sentTo=target??1-me;$("form").reset();draft=null;auto=false;target=null;hint("");tab=sentTo===me?"in":"out";$("send").disabled=false;render()};
 $("impb").onclick=async()=>{const lines=$("imp").value.split("\n").filter(l=>l.trim()),bad=[];$("impb").disabled=true;
   for(const line of lines){const [icon,n,addr]=line.split("|").map(x=>(x||"").trim());
