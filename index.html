@@ -74,6 +74,20 @@ main,#login{padding-top:calc(env(safe-area-inset-top,0px) + 48px)}
 @keyframes shine{to{background-position:-200% 0}}
 @keyframes hue{0%,100%{color:#ffd23f}33%{color:#ff5fae}66%{color:#2ee6a6}}
 @media(prefers-reduced-motion:reduce){#gw.full #gwbar i,#gw.full #gwt{animation:none}#gw.full #gwt{color:var(--y)}}
+#gwart{border-radius:8px;overflow:hidden;border:3px solid #111}
+#gwart img,#gwart svg{display:block;width:100%}
+.plane{animation:fly 3s ease-in-out infinite}
+@keyframes fly{50%{transform:translate(14px,-7px)}}
+/* bar colour by stage: under 30, 30, 60, 80 percent */
+#gw #gwbar i{background:linear-gradient(90deg,#1f5fff,#35b5e8)}
+#gw[data-stage="1"] #gwbar i{background:linear-gradient(90deg,#00b37a,#8dff6a)}
+#gw[data-stage="2"] #gwbar i{background:linear-gradient(90deg,#ff7a1a,#ffd23f)}
+#gw[data-stage="3"] #gwbar i{background:linear-gradient(90deg,#c0269f,#ff5fae)}
+#gwbar i::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#ffffffaa 50%,transparent 65%) 0 0/200% 100%;animation:shine 1.8s linear infinite}
+#gw[data-stage="3"] #gwbar,#gw.full #gwbar{animation:bounce 1.1s ease-in-out infinite}
+@keyframes bounce{50%{transform:scale(1.03,1.15)}}
+#gw.full #gwbar i{background:linear-gradient(90deg,#ffd23f,#ff5fae,#2ee6a6,#35b5e8,#ffd23f);background-size:200% 100%}
+@media(prefers-reduced-motion:reduce){.plane,#gwbar,#gwbar i::after{animation:none!important}}
 </style>
 </head>
 <body>
@@ -94,6 +108,21 @@ main,#login{padding-top:calc(env(safe-area-inset-top,0px) + 48px)}
   <div class="score" id="score"></div>
   <section id="gw">
     <h2 id="gwt">Getaway for 2</h2>
+    <div id="gwart"><img id="gwimg" alt="Our getaway picture" hidden>
+    <svg id="gwsvg" viewBox="0 0 400 170" role="img" aria-label="A plane flying to an island with a palm tree and coconuts">
+      <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2478"/><stop offset=".55" stop-color="#e0447c"/><stop offset="1" stop-color="#ffb457"/></linearGradient></defs>
+      <rect width="400" height="170" fill="url(#sky)"/>
+      <circle cx="200" cy="120" r="46" fill="#ffd23f"/><path d="M150 100h100M150 112h100M150 122h100" stroke="#e8668a" stroke-width="3"/>
+      <rect y="124" width="400" height="46" fill="#1d6fa8"/><path d="M20 140h50M110 156h40M190 144h30M350 158h35" stroke="#8fe3ff" stroke-width="3" stroke-linecap="round"/>
+      <ellipse cx="306" cy="140" rx="72" ry="17" fill="#ffe08a" stroke="#111" stroke-width="3"/>
+      <path d="M298 138q-6-42 8-76l10 2q-14 32-6 74z" fill="#8a4b2a" stroke="#111" stroke-width="3"/>
+      <g fill="#1fa66a" stroke="#111" stroke-width="3" stroke-linejoin="round"><path d="M306 62q-28-22-52-4q30-4 52 4"/><path d="M306 62q-10-34-40-32q24 8 40 32"/><path d="M306 62q6-36 36-36q-24 10-36 36"/><path d="M306 62q30-24 56-2q-30-6-56 2"/><path d="M306 62q28 0 38 24q-18-18-38-24"/></g>
+      <g fill="#7a4a22" stroke="#111" stroke-width="2"><circle cx="300" cy="69" r="7"/><circle cx="314" cy="70" r="7"/><circle cx="270" cy="139" r="8"/><circle cx="284" cy="144" r="7"/></g>
+      <g class="plane"><path d="M10 66q40 8 70-8" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6 8" stroke-linecap="round"/>
+        <g transform="translate(118 46) rotate(-8)" fill="#fff" stroke="#111" stroke-width="3" stroke-linejoin="round">
+          <path d="M-36-4l-10-20h12l16 18z" fill="#ff5fae"/><path d="M-38-6h62q20 2 20 9t-20 9h-52q-10-4-10-18z"/><path d="M-6 6l-20 28h13l32-27z" fill="#ff5fae"/>
+          <path d="M22-1h13" stroke="#35b5e8" stroke-width="5"/><path d="M-20 2h30" stroke="#35b5e8" stroke-width="4" stroke-dasharray="4 5"/></g></g>
+    </svg></div>
     <div id="gwbar" role="progressbar" aria-label="Getaway points" aria-valuemin="0" aria-valuemax="500"><i></i><span></span></div>
     <p id="gwmsg" class="tag" role="status"></p>
     <form id="gwform" hidden>
@@ -104,7 +133,7 @@ main,#login{padding-top:calc(env(safe-area-inset-top,0px) + 48px)}
     <div class="row" id="gwact"></div>
   </section>
   <div class="wrap"><div id="map"></div><div id="mini" hidden></div></div>
-  <div class="row"><button type="button" id="home">🏠 Basel</button><span class="tag">Tap a place icon to create a mission there, or tap the map to pin a spot. (v8)</span></div>
+  <div class="row"><button type="button" id="home">🏠 Basel</button><span class="tag">Tap a place icon to create a mission there, or tap the map to pin a spot. (v9)</span></div>
   <div class="row"><span class="tag">I am</span><button id="me0" type="button">Mario</button><button id="me1" type="button">Tina</button></div>
   <div class="row"><button id="fIn" type="button">For me</button><button id="fOut" type="button">I sent</button><button id="fDone" type="button">Completed</button></div>
   <div id="list" style="display:grid;gap:10px"></div>
@@ -128,6 +157,7 @@ main,#login{padding-top:calc(env(safe-area-inset-top,0px) + 48px)}
   <details><summary>Setup: photo and saved places</summary>
     <div style="display:grid;gap:10px;margin-top:10px">
       <label>Cover picture<input type="file" id="photo" accept="image/*"></label>
+      <label>Getaway picture (optional)<input type="file" id="gwphoto" accept="image/*"></label>
       <label>Saved places, one per line: icon | name | address<textarea id="imp" rows="6"></textarea></label>
       <button type="button" id="impb">Add these places</button>
       <div id="saved" class="row"></div>
@@ -176,6 +206,7 @@ auth.onAuthStateChanged(u=>{
     db.collection("quests").onSnapshot(s=>{const ids=s.docs.map(d=>d.id);if(seen)s.docs.forEach(d=>{if(!seen.has(d.id))arrived(d.data())});if(seen||!s.metadata?.fromCache)seen=new Set(ids);quests=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.at-a.at);render()},fail),
     db.collection("places").onSnapshot(s=>{places=s.docs.map(d=>({...d.data(),id:d.id}));render()},fail),
     db.doc("settings/getaway").onSnapshot(d=>{trip=(d.exists&&d.data())||{};render()},fail),
+    db.doc("settings/gwimg").onSnapshot(d=>{const src=d.exists&&d.data().src;if(src&&src.startsWith("data:image/")){$("gwimg").src=src;$("gwimg").hidden=false;$("gwsvg").style.display="none"}},fail),
     db.doc("settings/mail").onSnapshot(d=>{hook=(d.exists&&d.data().url)||"";$("hook").value=hook},fail),
     db.doc("settings/cover").onSnapshot(d=>{const src=d.exists&&d.data().src;if(src&&src.startsWith("data:image/")){$("cover").src=src;$("cover").hidden=false}},fail));
 });
@@ -317,6 +348,7 @@ function getaway(){
   $("gwbar").querySelector("i").style.width=(shown/GOAL*100)+"%";
   $("gwbar").querySelector("span").textContent=shown+" / "+GOAL+" pts";
   $("gwbar").setAttribute("aria-valuenow",shown);
+  $("gw").dataset.stage=shown>=GOAL*.8?3:shown>=GOAL*.6?2:shown>=GOAL*.3?1:0;
   $("gwt").textContent=full?"🎉 Getaway for 2 unlocked!":"Getaway for 2";
   $("gwform").hidden=!full||!!plan;
   const A=$("gwact");A.textContent="";
@@ -357,10 +389,11 @@ $("impb").onclick=async()=>{const lines=$("imp").value.split("\n").filter(l=>l.t
       await db.doc("places/"+encodeURIComponent(n)).set({icon,n,addr,...r})}catch(e){bad.push(line)}
     await new Promise(s=>setTimeout(s,1200))}
   $("imp").value=bad.join("\n");status(bad.length?"Some places weren't added. They're still in the box.":"Places added.");$("impb").disabled=false};
-$("photo").onchange=async()=>{const f=$("photo").files[0];if(!f)return;
+function upload(input,path){$(input).onchange=async()=>{const f=$(input).files[0];if(!f)return;
   try{const img=await createImageBitmap(f),k=Math.min(1,900/img.width),c=el("canvas");c.width=img.width*k;c.height=img.height*k;
     c.getContext("2d").drawImage(img,0,0,c.width,c.height);
-    await db.doc("settings/cover").set({src:c.toDataURL("image/jpeg",.8)});status("Picture saved.")}catch(e){fail(e)}};
+    await db.doc(path).set({src:c.toDataURL("image/jpeg",.8)});status("Picture saved.")}catch(e){fail(e)}}}
+upload("photo","settings/cover");upload("gwphoto","settings/gwimg");
 </script>
 </body>
 </html>
