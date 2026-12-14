@@ -58,6 +58,12 @@ form{display:grid;gap:10px}
 @keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
 @keyframes pop{from{transform:scale(.3);opacity:0}}
 @media(prefers-reduced-motion:reduce){.win i{display:none}.winbox{animation:none}}
+/* black top bar with a neon edge; content scrolls under it */
+body::before{content:"";position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 32px);z-index:1500;pointer-events:none;
+  background:linear-gradient(90deg,#3a2478,#ff5fae,#ffd23f) bottom/100% 3px no-repeat #000}
+main,#login{padding-top:calc(env(safe-area-inset-top,0px) + 48px)}
+#app header{scroll-margin-top:48px}
+#form,.q{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 44px)}
 </style>
 </head>
 <body>
@@ -77,7 +83,7 @@ form{display:grid;gap:10px}
   <button type="button" id="alert" class="primary" hidden></button>
   <div class="score" id="score"></div>
   <div class="wrap"><div id="map"></div><div id="mini" hidden></div></div>
-  <div class="row"><button type="button" id="home">🏠 Basel</button><span class="tag">Tap a place icon to create a mission there, or tap the map to pin a spot. (v6)</span></div>
+  <div class="row"><button type="button" id="home">🏠 Basel</button><span class="tag">Tap a place icon to create a mission there, or tap the map to pin a spot. (v7)</span></div>
   <div class="row"><span class="tag">I am</span><button id="me0" type="button">Mario</button><button id="me1" type="button">Tina</button></div>
   <div class="row"><button id="fIn" type="button">For me</button><button id="fOut" type="button">I sent</button><button id="fDone" type="button">Completed</button></div>
   <div id="list" style="display:grid;gap:10px"></div>
