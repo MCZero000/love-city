@@ -64,6 +64,16 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:calc(env(safe
 main,#login{padding-top:calc(env(safe-area-inset-top,0px) + 48px)}
 #app header{scroll-margin-top:48px}
 #form,.q{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 44px)}
+#gw{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px;overflow-wrap:anywhere}
+#gwbar{position:relative;height:30px;border-radius:20px;background:#0b0e20;overflow:hidden}
+#gwbar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#1f8fff,#2ee6a6);transition:width 1s}
+#gwbar span{position:relative;display:block;text-align:center;font:400 17px/30px "Lilita One",Impact,sans-serif;text-shadow:0 1px 3px #000}
+#gw.full{border-color:var(--y);box-shadow:0 0 22px #ffd23f88}
+#gw.full #gwbar i{background:linear-gradient(90deg,#ffd23f,#ff5fae,#2ee6a6,#35b5e8,#ffd23f);background-size:200% 100%;animation:shine 2.5s linear infinite}
+#gw.full #gwt{animation:hue 2.5s linear infinite}
+@keyframes shine{to{background-position:-200% 0}}
+@keyframes hue{0%,100%{color:#ffd23f}33%{color:#ff5fae}66%{color:#2ee6a6}}
+@media(prefers-reduced-motion:reduce){#gw.full #gwbar i,#gw.full #gwt{animation:none}#gw.full #gwt{color:var(--y)}}
 </style>
 </head>
 <body>
@@ -82,8 +92,19 @@ main,#login{padding-top:calc(env(safe-area-inset-top,0px) + 48px)}
   <p id="status" class="tag" role="status"></p>
   <button type="button" id="alert" class="primary" hidden></button>
   <div class="score" id="score"></div>
+  <section id="gw">
+    <h2 id="gwt">Getaway for 2</h2>
+    <div id="gwbar" role="progressbar" aria-label="Getaway points" aria-valuemin="0" aria-valuemax="500"><i></i><span></span></div>
+    <p id="gwmsg" class="tag" role="status"></p>
+    <form id="gwform" hidden>
+      <label>Place<input id="gwplace" required maxlength="100" placeholder="Where are we going?"></label>
+      <div class="row" style="flex-wrap:nowrap"><label style="flex:1">Date<input id="gwdate" type="date" required></label><label style="flex:1">Time<input id="gwtime" type="time" required></label></div>
+      <button class="primary">Propose this getaway</button>
+    </form>
+    <div class="row" id="gwact"></div>
+  </section>
   <div class="wrap"><div id="map"></div><div id="mini" hidden></div></div>
-  <div class="row"><button type="button" id="home">🏠 Basel</button><span class="tag">Tap a place icon to create a mission there, or tap the map to pin a spot. (v7)</span></div>
+  <div class="row"><button type="button" id="home">🏠 Basel</button><span class="tag">Tap a place icon to create a mission there, or tap the map to pin a spot. (v8)</span></div>
   <div class="row"><span class="tag">I am</span><button id="me0" type="button">Mario</button><button id="me1" type="button">Tina</button></div>
   <div class="row"><button id="fIn" type="button">For me</button><button id="fOut" type="button">I sent</button><button id="fDone" type="button">Completed</button></div>
   <div id="list" style="display:grid;gap:10px"></div>
@@ -133,7 +154,7 @@ firebase.initializeApp({
 const auth=firebase.auth(),db=firebase.firestore();
 const $=id=>document.getElementById(id);
 const names=["Mario","Tina"],HOME=[47.556,7.575];
-let hook="",seen=null,quests=[],places=[],me=0,tab="in",sel=null,draft=null,auto=false,spot=null,target=null,map,pins,spots,stops=[],actx=null;
+let trip={},hook="",seen=null,quests=[],places=[],me=0,tab="in",sel=null,draft=null,auto=false,spot=null,target=null,map,pins,spots,stops=[],actx=null;
 try{me=+localStorage.getItem("me")||0}catch(e){}
 function el(t,text,cls){const e=document.createElement(t);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
 const status=t=>$("status").textContent=t,hint=t=>$("pinmsg").textContent=t;
@@ -154,6 +175,7 @@ auth.onAuthStateChanged(u=>{
   stops.push(
     db.collection("quests").onSnapshot(s=>{const ids=s.docs.map(d=>d.id);if(seen)s.docs.forEach(d=>{if(!seen.has(d.id))arrived(d.data())});if(seen||!s.metadata?.fromCache)seen=new Set(ids);quests=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.at-a.at);render()},fail),
     db.collection("places").onSnapshot(s=>{places=s.docs.map(d=>({...d.data(),id:d.id}));render()},fail),
+    db.doc("settings/getaway").onSnapshot(d=>{trip=(d.exists&&d.data())||{};render()},fail),
     db.doc("settings/mail").onSnapshot(d=>{hook=(d.exists&&d.data().url)||"";$("hook").value=hook},fail),
     db.doc("settings/cover").onSnapshot(d=>{const src=d.exists&&d.data().src;if(src&&src.startsWith("data:image/")){$("cover").src=src;$("cover").hidden=false}},fail));
 });
@@ -207,7 +229,7 @@ function mini(){const B=$("mini"),q=quests.find(x=>x.id===sel);B.hidden=!q&&!spo
 function select(q){dropDraft();spot=null;sel=q.id;render()}
 function render(){
   if(!map)return;
-  mini();
+  mini();getaway();
   [0,1].forEach(i=>$("me"+i).setAttribute("aria-pressed",me===i));
   [["fIn","in"],["fOut","out"],["fDone","done"]].forEach(([id,t])=>$(id).setAttribute("aria-pressed",tab===t));
   $("newh").textContent="New mission for "+names[target??1-me];
@@ -233,7 +255,7 @@ function render(){
     const r=el("div",null,"row");
     if(q.lat!=null){const v=el("button","Show on map");v.onclick=()=>{select(q);centre([q.lat,q.lon]);$("map").scrollIntoView({behavior:"smooth",block:"center"})};
       const a=el("a","Directions","btn");a.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q.lat+","+q.lon);a.target="_blank";a.rel="noopener";r.append(v,a)}
-    if(!q.done&&q.to===me){const b=el("button","Mission complete","primary");b.onclick=()=>{const ac=audio();celebrate(q,ac);write(db.doc("quests/"+q.id).update({done:true}))};r.append(b)}
+    if(!q.done&&q.to===me){const b=el("button","Mission complete","primary");b.onclick=()=>{const ac=audio();celebrate(q,ac);write(db.doc("quests/"+q.id).update({done:true,doneAt:Date.now()}))};r.append(b)}
     if(q.due&&!q.done){const g=el("a","📅 Add to calendar","btn");g.href=calendar(q);g.target="_blank";g.rel="noopener";r.append(g)}
     const x=el("button",q.done?"Delete":"Cancel");let armed=false;
     x.onclick=()=>{if(!armed){armed=true;x.textContent="Tap again to remove";return}write(db.doc("quests/"+q.id).delete())};
@@ -275,7 +297,7 @@ function deadline(){let d=$("date").value;const t=$("time").value;if(!d&&!t)retu
 const ymd=t=>{const d=new Date(t),pad=n=>String(n).padStart(2,"0");return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())};
 const stamp=t=>new Date(t).toISOString().replace(/[-:]|\.\d{3}/g,"");
 function calendar(q){return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent("Love City: "+q.title)+
-  "&dates="+(q.dayOnly?ymd(q.due)+"/"+ymd(q.due+9e5):stamp(q.due)+"/"+stamp(q.due+18e5))+"&details="+encodeURIComponent(q.note||"")+"&location="+encodeURIComponent(q.place&&q.place!=="Pinned spot"?q.place:q.lat!=null?q.lat+","+q.lon:"")}
+  "&dates="+(q.dayOnly?ymd(q.due)+"/"+ymd(q.due+9e5):stamp(q.due)+"/"+stamp(q.due+(q.len||18e5)))+"&details="+encodeURIComponent(q.note||"")+"&location="+encodeURIComponent(q.place&&q.place!=="Pinned spot"?q.place:q.lat!=null?q.lat+","+q.lon:"")}
 function arrived(q){if(q.to!==me||q.done)return;const a=$("alert");a.textContent="🔔 New mission: "+q.title+" (tap)";a.hidden=false;
   try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
   if(actx)fanfare(actx);a.onclick=()=>{a.hidden=true;tab="in";render();$("list").scrollIntoView({behavior:"smooth"})}}
@@ -285,6 +307,36 @@ async function email(q){if(!hook)return;
     await fetch(hook,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({token,...q,from:names[me]})});status("")}
   catch(e){status("Mission saved, but the email request failed.")}}
 $("hookb").onclick=()=>{const url=$("hook").value.trim();if(url&&!url.startsWith("https://script.google.com/"))return status("That isn't a Google script link.");write(db.doc("settings/mail").set({url}));status("Email link saved.")};
+
+/* Getaway for 2: both players' points since the last getaway fill one bar */
+const GOAL=500;
+function getaway(){
+  const sum=quests.filter(q=>q.done&&(q.doneAt||q.at)>(trip.since||0)).reduce((n,q)=>n+(+q.pts||0),0),plan=trip.plan,full=sum>=GOAL||!!plan;
+  const shown=full?GOAL:sum;
+  $("gw").classList.toggle("full",full);
+  $("gwbar").querySelector("i").style.width=(shown/GOAL*100)+"%";
+  $("gwbar").querySelector("span").textContent=shown+" / "+GOAL+" pts";
+  $("gwbar").setAttribute("aria-valuenow",shown);
+  $("gwt").textContent=full?"🎉 Getaway for 2 unlocked!":"Getaway for 2";
+  $("gwform").hidden=!full||!!plan;
+  const A=$("gwact");A.textContent="";
+  const button=(label,cls,fn)=>{const b=el("button",label,cls);b.type="button";b.onclick=fn;A.append(b);return b};
+  if(!plan){$("gwmsg").textContent=full?"You earned it. Pick the place and time.":(GOAL-sum)+" points to go. Every completed mission counts, yours and hers.".replace("hers",names[1-me]+"'s");return}
+  const ok=[!!trip.ok0,!!trip.ok1],both=ok[0]&&ok[1],past=Date.now()>plan.due;
+  $("gwmsg").textContent="📍 "+plan.place+" · "+when(plan.due)+" · "+(both?"Both accepted 💘":"Waiting for "+names[ok[0]?1:0]+" to accept");
+  if(!both&&!ok[me])button("Accept","primary",()=>write(db.doc("settings/getaway").update({["ok"+me]:true})));
+  if(both){const a=el("a","📅 Add to calendar","btn primary");a.href=calendar({title:"Getaway for 2",due:plan.due,len:108e5,place:plan.place,note:"Our Love City reward"});a.target="_blank";a.rel="noopener";A.append(a)}
+  if(!past||!both)button("Change plan","",()=>{$("gwplace").value=plan.place;write(db.doc("settings/getaway").set({since:trip.since||0}))});
+  if(both&&past){let armed=false;const b=button("We went! Start a new one","primary",()=>{if(!armed){armed=true;b.textContent="Tap again to reset the bar";return}write(db.doc("settings/getaway").set({since:Date.now()}))})}
+}
+$("gwform").onsubmit=e=>{e.preventDefault();
+  const place=$("gwplace").value.trim(),due=new Date($("gwdate").value+"T"+$("gwtime").value).getTime();
+  if(!place||!due)return;
+  if(due<Date.now()){$("gwmsg").textContent="Pick a time in the future.";return}
+  write(db.doc("settings/getaway").set({since:trip.since||0,plan:{place,due},ok0:me===0,ok1:me===1}));
+  email({title:"Accept our Getaway for 2",note:"Open Love City to accept.",place,due,pts:0,reward:"Getaway for 2",to:1-me});
+  $("gwform").reset()};
+setInterval(()=>{if(trip.plan&&trip.ok0&&trip.ok1&&Date.now()>trip.plan.due&&!$("gwact").textContent.includes("We went")&&!$("gwact").textContent.includes("Tap again"))getaway()},30000);
 
 /* controls */
 [0,1].forEach(i=>$("me"+i).onclick=()=>{me=i;target=null;try{localStorage.setItem("me",i)}catch(e){}render()});
