@@ -92,6 +92,18 @@ main,#login{padding-top:calc(env(safe-area-inset-top,0px) + 48px)}
 @keyframes bounce{50%{transform:scale(1.03,1.15)}}
 #gw.full #gwbar i{background:linear-gradient(90deg,#ffd23f,#ff5fae,#2ee6a6,#35b5e8,#ffd23f);background-size:200% 100%}
 @media(prefers-reduced-motion:reduce){.plane,#gwart .sun,#gwart b,#gwbar,#gwbar i::after{animation:none!important}}
+.tabpage,.stack{display:grid;gap:14px;min-width:0}
+.stack{gap:8px}
+#app{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 90px)}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:1500;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#000;border-top:3px solid #ff5fae;padding:8px 10px calc(env(safe-area-inset-bottom,0px) + 8px)}
+#nav button{display:grid;justify-items:center;gap:0;background:transparent;border-color:transparent;font-size:20px;padding:4px}
+#nav span{font-size:13px}
+#nav button[aria-pressed=true]{background:var(--y);color:#111}
+.item{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--card);border-radius:8px;padding:10px 12px}
+.item>span{min-width:0;overflow-wrap:anywhere}
+.item small{display:block;color:var(--mute)}
+.item button{flex:none}
+button:disabled{opacity:.45}
 </style>
 </head>
 <body>
@@ -106,9 +118,10 @@ main,#login{padding-top:calc(env(safe-area-inset-top,0px) + 48px)}
 </div>
 
 <main id="app" hidden>
-  <header><img id="cover" alt="Our cover picture" hidden><h1>Love<br>City <span>VI</span></h1></header>
   <p id="status" class="tag" role="status"></p>
   <button type="button" id="alert" class="primary" hidden></button>
+  <div id="t-main" class="tabpage">
+  <header><img id="cover" alt="Our cover picture" hidden><h1>Love<br>City <span>VI</span></h1></header>
   <div class="score" id="score"></div>
   <section id="gw">
     <h2 id="gwt">Getaway for 2</h2>
@@ -123,15 +136,29 @@ main,#login{padding-top:calc(env(safe-area-inset-top,0px) + 48px)}
     </form>
     <div class="row" id="gwact"></div>
   </section>
-  <div class="wrap"><div id="map"></div><div id="mini" hidden></div></div>
-  <div class="row"><button type="button" id="home">🏠 Basel</button><span class="tag">Tap a place icon to create a mission there, or tap the map to pin a spot. (v10)</span></div>
   <div class="row"><span class="tag">I am</span><button id="me0" type="button">Mario</button><button id="me1" type="button">Tina</button></div>
   <div class="row"><button id="fIn" type="button">For me</button><button id="fOut" type="button">I sent</button><button id="fDone" type="button">Completed</button></div>
   <div id="list" style="display:grid;gap:10px"></div>
   <h2>Rewards</h2>
   <div id="rewards" style="display:grid;gap:8px"></div>
+  <details><summary>Setup: photo and saved places</summary>
+    <div style="display:grid;gap:10px;margin-top:10px">
+      <label>Cover picture<input type="file" id="photo" accept="image/*"></label>
+      <label>Saved places, one per line: icon | name | address<textarea id="imp" rows="6"></textarea></label>
+      <button type="button" id="impb">Add these places</button>
+      <div id="saved" class="row"></div>
+      <label>Email script link<input id="hook" placeholder="https://script.google.com/macros/s/…/exec"></label>
+      <button type="button" id="hookb">Save email link</button>
+      <button type="button" id="out">Sign out</button>
+    </div>
+  </details>
+</div>
+  <div id="t-map" class="tabpage" hidden>
+  <div class="wrap"><div id="map"></div><div id="mini" hidden></div></div>
+  <div class="row"><button type="button" id="home">🏠 Basel</button><span class="tag">Tap a place icon to create a mission there, or tap the map to pin a spot. (v12)</span></div>
   <h2 id="newh">New mission</h2>
   <form id="form">
+    <button type="button" id="surprise">🎲 Surprise me</button>
     <label>Mission<input id="title" required maxlength="60" placeholder="Bring me an iced coffee"></label>
     <label>Message<input id="note" maxlength="140" placeholder="Pleeease, so sleepy"></label>
     <label>Place (optional)<input id="place" maxlength="120" placeholder="Saved place or any address" autocomplete="off"></label>
@@ -145,17 +172,17 @@ main,#login{padding-top:calc(env(safe-area-inset-top,0px) + 48px)}
     </div>
     <button class="primary" id="send">Send mission</button>
   </form>
-  <details><summary>Setup: photo and saved places</summary>
-    <div style="display:grid;gap:10px;margin-top:10px">
-      <label>Cover picture<input type="file" id="photo" accept="image/*"></label>
-      <label>Saved places, one per line: icon | name | address<textarea id="imp" rows="6"></textarea></label>
-      <button type="button" id="impb">Add these places</button>
-      <div id="saved" class="row"></div>
-      <label>Email script link<input id="hook" placeholder="https://script.google.com/macros/s/…/exec"></label>
-      <button type="button" id="hookb">Save email link</button>
-      <button type="button" id="out">Sign out</button>
-    </div>
-  </details>
+  </div>
+  <div id="t-shop" class="tabpage" hidden>
+    <h2>Reward shop</h2>
+    <p id="wallet" class="tag" role="status"></p>
+    <div id="orders" class="stack"></div>
+    <div id="shoplist" class="stack"></div>
+    <h3>Add your own reward</h3>
+    <form id="addshop"><label>Reward<input id="stitle" required maxlength="70" placeholder="Something you'd love"></label>
+      <label>Price in points<input id="sprice" type="number" required min="5" max="500" step="5" value="50"></label><button>Add to the shop</button></form>
+  </div>
+  <nav id="nav"><button type="button" data-tab="main">🏠<span>Main</span></button><button type="button" data-tab="map">🗺️<span>Map</span></button><button type="button" data-tab="shop">🛍️<span>Shop</span></button></nav>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -174,7 +201,7 @@ firebase.initializeApp({
 const auth=firebase.auth(),db=firebase.firestore();
 const $=id=>document.getElementById(id);
 const names=["Mario","Tina"],HOME=[47.556,7.575];
-let trip={},hook="",seen=null,quests=[],places=[],me=0,tab="in",sel=null,draft=null,auto=false,spot=null,target=null,map,pins,spots,stops=[],actx=null;
+let orders=[],extra=[],trip={},hook="",seen=null,quests=[],places=[],me=0,tab="in",sel=null,draft=null,auto=false,spot=null,target=null,map,pins,spots,stops=[],actx=null;
 try{me=+localStorage.getItem("me")||0}catch(e){}
 function el(t,text,cls){const e=document.createElement(t);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
 const status=t=>$("status").textContent=t,hint=t=>$("pinmsg").textContent=t;
@@ -194,6 +221,8 @@ auth.onAuthStateChanged(u=>{
   initMap();
   stops.push(
     db.collection("quests").onSnapshot(s=>{const ids=s.docs.map(d=>d.id);if(seen)s.docs.forEach(d=>{if(!seen.has(d.id))arrived(d.data())});if(seen||!s.metadata?.fromCache)seen=new Set(ids);quests=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.at-a.at);render()},fail),
+    db.collection("orders").onSnapshot(s=>{orders=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.at-a.at);render()},fail),
+    db.collection("shop").onSnapshot(s=>{extra=s.docs.map(d=>({...d.data(),id:d.id}));render()},fail),
     db.collection("places").onSnapshot(s=>{places=s.docs.map(d=>({...d.data(),id:d.id}));render()},fail),
     db.doc("settings/getaway").onSnapshot(d=>{trip=(d.exists&&d.data())||{};render()},fail),
     db.doc("settings/mail").onSnapshot(d=>{hook=(d.exists&&d.data().url)||"";$("hook").value=hook},fail),
@@ -245,11 +274,11 @@ function mini(){const B=$("mini"),q=quests.find(x=>x.id===sel);B.hidden=!q&&!spo
   B.append(el("b",q.icon+" "+q.title),el("span",`For ${names[q.to]} · ${q.pts} pts`));
   if(q.place)B.append(el("span","📍 "+q.place));if(q.reward)B.append(el("span","🎁 "+q.reward));
   if(q.due&&!q.done)B.append(timer(q));
-  const m=el("button","See more");m.type="button";m.onclick=()=>{tab=q.done?"done":q.to===me?"in":"out";render();$("q-"+q.id)?.scrollIntoView({behavior:"smooth",block:"center"})};B.append(m)}
+  const m=el("button","See more");m.type="button";m.onclick=()=>{show("main");tab=q.done?"done":q.to===me?"in":"out";render();$("q-"+q.id)?.scrollIntoView({behavior:"smooth",block:"center"})};B.append(m)}
 function select(q){dropDraft();spot=null;sel=q.id;render()}
 function render(){
   if(!map)return;
-  mini();getaway();
+  mini();getaway();shopping();
   [0,1].forEach(i=>$("me"+i).setAttribute("aria-pressed",me===i));
   [["fIn","in"],["fOut","out"],["fDone","done"]].forEach(([id,t])=>$(id).setAttribute("aria-pressed",tab===t));
   $("newh").textContent="New mission for "+names[target??1-me];
@@ -266,20 +295,23 @@ function render(){
   if(!shown.length)L_.append(el("p",tab==="in"?"No missions for you yet.":tab==="out"?"Nothing sent. Add a mission below.":"Nothing completed yet.","tag"));
   shown.forEach(q=>{
     const c=el("article",null,"q"+(q.done?" done":"")+(q.id===sel?" sel":""));c.id="q-"+q.id;
-    c.onclick=e=>{if(e.target.closest("button,a"))return;select(q);if(q.lat!=null)centre([q.lat,q.lon])};
+    c.onclick=e=>{if(e.target.closest("button,a"))return;select(q)};
     c.append(el("h3",q.icon+" "+q.title),el("div",`For ${names[q.to]} · ${q.pts} pts`,"tag"));
     if(q.note)c.append(el("div",q.note));
     if(q.place)c.append(el("div","📍 "+q.place));
     if(q.reward)c.append(el("div","🎁 Reward: "+q.reward));
     if(q.due){c.append(el("div","🗓 By "+(q.dayOnly?new Date(q.due).toLocaleDateString([],{weekday:"short",day:"numeric",month:"short"}):when(q.due))));if(!q.done)c.append(timer(q))}
     const r=el("div",null,"row");
-    if(q.lat!=null){const v=el("button","Show on map");v.onclick=()=>{select(q);centre([q.lat,q.lon]);$("map").scrollIntoView({behavior:"smooth",block:"center"})};
+    if(q.lat!=null){const v=el("button","Show on map");v.onclick=()=>{show("map");select(q);centre([q.lat,q.lon])};
       const a=el("a","Directions","btn");a.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q.lat+","+q.lon);a.target="_blank";a.rel="noopener";r.append(v,a)}
     if(!q.done&&q.to===me){const b=el("button","Mission complete","primary");b.onclick=()=>{const ac=audio();celebrate(q,ac);write(db.doc("quests/"+q.id).update({done:true,doneAt:Date.now()}))};r.append(b)}
     if(q.due&&!q.done){const g=el("a","📅 Add to calendar","btn");g.href=calendar(q);g.target="_blank";g.rel="noopener";r.append(g)}
     const x=el("button",q.done?"Delete":"Cancel");let armed=false;
     x.onclick=()=>{if(!armed){armed=true;x.textContent="Tap again to remove";return}write(db.doc("quests/"+q.id).delete())};
-    r.append(x);c.append(r);L_.append(c)});
+    r.append(x);c.append(r);
+    if(q.done){const said=[0,1].filter(i=>q["react"+i]).map(i=>names[i]+": "+q["react"+i]);if(said.length)c.append(el("div",said.join("  ·  ")));
+      const f=el("div",null,"row");["❤️","😂","🔥","🙏 Thank you"].forEach(e=>{const b=el("button",e);b.setAttribute("aria-pressed",q["react"+me]===e);b.onclick=()=>write(db.doc("quests/"+q.id).update({["react"+me]:q["react"+me]===e?"":e}));f.append(b)});c.append(f)}
+    L_.append(c)});
   const R=$("rewards");R.textContent="";
   const won=quests.filter(q=>q.done&&q.reward&&!q.claimed);
   if(!won.length)R.append(el("p","Complete a mission with a reward and it shows up here.","tag"));
@@ -320,11 +352,11 @@ function calendar(q){return "https://calendar.google.com/calendar/render?action=
   "&dates="+(q.dayOnly?ymd(q.due)+"/"+ymd(q.due+9e5):stamp(q.due)+"/"+stamp(q.due+(q.len||18e5)))+"&details="+encodeURIComponent(q.note||"")+"&location="+encodeURIComponent(q.place&&q.place!=="Pinned spot"?q.place:q.lat!=null?q.lat+","+q.lon:"")}
 function arrived(q){if(q.to!==me||q.done)return;const a=$("alert");a.textContent="🔔 New mission: "+q.title+" (tap)";a.hidden=false;
   try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
-  if(actx)fanfare(actx);a.onclick=()=>{a.hidden=true;tab="in";render();$("list").scrollIntoView({behavior:"smooth"})}}
+  if(actx)fanfare(actx);a.onclick=()=>{a.hidden=true;show("main");tab="in";render();$("list").scrollIntoView({behavior:"smooth"})}}
 document.addEventListener("click",()=>audio(),{once:true});
 async function email(q){if(!hook)return;
   try{const token=await auth.currentUser.getIdToken();
-    await fetch(hook,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({token,...q,from:names[me]})});status("")}
+    await fetch(hook,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({token,...q,from:names[me],cover:$("cover").src.startsWith("data:")?$("cover").src:""})});status("")}
   catch(e){status("Mission saved, but the email request failed.")}}
 $("hookb").onclick=()=>{const url=$("hook").value.trim();if(url&&!url.startsWith("https://script.google.com/"))return status("That isn't a Google script link.");write(db.doc("settings/mail").set({url}));status("Email link saved.")};
 
@@ -355,9 +387,40 @@ $("gwform").onsubmit=e=>{e.preventDefault();
   if(!place||!due)return;
   if(due<Date.now()){$("gwmsg").textContent="Pick a time in the future.";return}
   write(db.doc("settings/getaway").set({since:trip.since||0,plan:{place,due},ok0:me===0,ok1:me===1}));
-  email({title:"Accept our Getaway for 2",note:"Open Love City to accept.",place,due,pts:0,reward:"Getaway for 2",to:1-me});
+  email({kind:"getaway",title:"Accept our Getaway for 2",note:"Open Love City to accept.",place,due,pts:0,reward:"Getaway for 2",to:1-me});
   $("gwform").reset()};
 setInterval(()=>{if(trip.plan&&trip.ok0&&trip.ok1&&Date.now()>trip.plan.due&&!$("gwact").textContent.includes("We went")&&!$("gwact").textContent.includes("Tap again"))getaway()},30000);
+
+/* tabs */
+function show(name){["main","map","shop"].forEach(n=>$("t-"+n).hidden=n!==name);
+  document.querySelectorAll("#nav button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tab===name));
+  scrollTo(0,0);if(name==="map"&&map)map.invalidateSize()}
+document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>show(b.dataset.tab));
+show("main");
+
+/* surprise me: [icon, mission, points] */
+const IDEAS=[["💘","Leave a love note hidden somewhere I'll find it",10],["☕","Bring me a coffee, just how I like it",10],["💘","Send me a voice note with three things you love about me",10],["💘","Send me the song that reminds you of us",10],["💘","Give me a 30-second hug, no phones",10],["☕","Surprise me with my favourite snack",25],["💘","Recreate one of our first photos",25],["🧺","Take one chore off my list without being asked",25],["🧸","Do bath and bedtime so I can rest",50],["☕","Cook something we've never tried",50],["💘","Plan a mini date at home with candles",50],["🛒","Bring home flowers, any kind",25],["💘","Write me a tiny poem, rhymes optional",25],["💘","Take a sunset walk with me by the Rhine",25],["🧺","Make the bed like a five-star hotel",10],["🧸","Make a silly video to cheer me up",10]];
+let last=-1;
+$("surprise").onclick=()=>{let i;do{i=Math.floor(Math.random()*IDEAS.length)}while(i===last);last=i;
+  const [icon,title,pts]=IDEAS[i];$("icon").value=icon;$("title").value=title;$("pts").value=String(pts)};
+
+/* reward shop: points you earned minus points you spent */
+const SHOP=[["☕","Coffee in bed",20],["🤗","A long cuddle, no phones",20],["🎵","You dance with me to one full song",20],["📺","I pick the film and you can't complain",30],["🍫","My favourite treat, delivered",30],["🧽","You do the dishes tonight",40],["👣","A 15-minute foot massage",50],["🥞","Breakfast in bed",60],["💆","A 30-minute full massage",80],["🛁","A candlelit bath, prepared for me",70],["😴","A sleep-in while you take the morning",100],["🍝","You make dinner for me",100],["🧺","You do the laundry, folded and put away",80],["💌","A handwritten love letter",60],["📸","A photo walk, you're my photographer",60],["🎮","One evening of my hobby, no questions",90],["🍕","Takeaway night, my choice, your treat",100],["🌅","A sunset picnic",120],["💃","A date night planned entirely by you",150],["🧘","A free afternoon just for me",150],["🚲","A bike day trip together",150],["👑","King or queen for a day",300]];
+const balance=i=>Math.max(0,total(i)-orders.filter(o=>o.by===i).reduce((n,o)=>n+(+o.price||0),0));
+function item(icon,title,sub){const d=el("div",null,"item"),s=el("span",icon+" "+title);s.append(el("small",sub));d.append(s);return d}
+function shopping(){const have=balance(me);$("wallet").textContent=`${names[me]}, you have ${have} points to spend. ${names[1-me]} delivers.`;
+  const O=$("orders");O.textContent="";
+  orders.filter(o=>!o.done).forEach(o=>{const d=item("⏳",o.title,o.by===me?`Waiting for ${names[1-me]} to deliver`:`You owe ${names[o.by]} this`);d.style.border="2px solid var(--y)";
+    if(o.by===me){const b=el("button","Got it","primary");b.onclick=()=>write(db.doc("orders/"+o.id).update({done:true}));d.append(b)}O.append(d)});
+  const L=$("shoplist");L.textContent="";
+  [...SHOP.map(([icon,title,price])=>({icon,title,price})),...extra.map(e=>({icon:"⭐",title:e.title,price:+e.price,id:e.id}))].sort((a,b)=>a.price-b.price).forEach(r=>{
+    const d=item(r.icon,r.title,r.price+" points"),b=el("button","Get","primary");b.disabled=have<r.price;let armed=false;
+    b.onclick=()=>{if(!armed){armed=true;b.textContent="Sure?";return}
+      write(db.collection("orders").add({by:me,title:r.title,price:r.price,at:Date.now(),done:false}));
+      email({kind:"reward",title:"Reward claimed: "+r.title,note:names[me]+" spent "+r.price+" points.",pts:0,reward:r.title,to:1-me})};
+    d.append(b);if(r.id){const x=el("button","✕");x.setAttribute("aria-label","Remove "+r.title);x.onclick=()=>write(db.doc("shop/"+r.id).delete());d.append(x)}L.append(d)})}
+$("addshop").onsubmit=e=>{e.preventDefault();const title=$("stitle").value.trim(),price=+$("sprice").value;if(!title||!price)return;
+  write(db.collection("shop").add({title,price}));$("stitle").value=""};
 
 /* controls */
 [0,1].forEach(i=>$("me"+i).onclick=()=>{me=i;target=null;try{localStorage.setItem("me",i)}catch(e){}render()});
