@@ -7,6 +7,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Love City">
 <title>Love City VI</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon2-192.png">
+<link rel="apple-touch-icon" href="icon2-192.png">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Barlow:wght@400;600&display=swap">
 <style>
@@ -19,6 +23,7 @@ h1,h2,h3{margin:0;font-family:"Lilita One",Impact,sans-serif;font-weight:400;lin
 h2{font-size:26px;color:#ff7fbf}h3{font-size:21px}
 header{position:relative;border-radius:12px;overflow:hidden;min-height:150px;background:linear-gradient(160deg,#2b1b5e,#c2367f 60%,#ff9d5c)}
 header img{display:block;width:100%}
+header img:not([hidden])+h1{display:none}
 header h1,.big{font-size:52px;line-height:.9;color:#fff;-webkit-text-stroke:7px #111;paint-order:stroke fill;text-shadow:4px 4px 0 #111}
 header h1{position:absolute;left:10px;top:10px}
 h1 span{color:var(--y)}
@@ -67,12 +72,12 @@ form{display:grid;gap:10px}
 </div>
 
 <main id="app" hidden>
-  <header><img id="cover" alt="Our cover picture" hidden><h1>Love<br>City <span>VI</span></h1><div>Mario &amp; Tina</div></header>
+  <header><img id="cover" alt="Our cover picture" hidden><h1>Love<br>City <span>VI</span></h1></header>
   <p id="status" class="tag" role="status"></p>
   <button type="button" id="alert" class="primary" hidden></button>
   <div class="score" id="score"></div>
   <div class="wrap"><div id="map"></div><div id="mini" hidden></div></div>
-  <div class="row"><button type="button" id="home">🏠 Basel</button><span class="tag">Tap a place icon to create a mission there, or tap the map to pin a spot. (v4)</span></div>
+  <div class="row"><button type="button" id="home">🏠 Basel</button><span class="tag">Tap a place icon to create a mission there, or tap the map to pin a spot. (v6)</span></div>
   <div class="row"><span class="tag">I am</span><button id="me0" type="button">Mario</button><button id="me1" type="button">Tina</button></div>
   <div class="row"><button id="fIn" type="button">For me</button><button id="fOut" type="button">I sent</button><button id="fDone" type="button">Completed</button></div>
   <div id="list" style="display:grid;gap:10px"></div>
@@ -271,7 +276,7 @@ function arrived(q){if(q.to!==me||q.done)return;const a=$("alert");a.textContent
 document.addEventListener("click",()=>audio(),{once:true});
 async function email(q){if(!hook)return;
   try{const token=await auth.currentUser.getIdToken();
-    await fetch(hook,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({token,...q,from:names[me]})});status("Mission sent. Email requested.")}
+    await fetch(hook,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({token,...q,from:names[me]})});status("")}
   catch(e){status("Mission saved, but the email request failed.")}}
 $("hookb").onclick=()=>{const url=$("hook").value.trim();if(url&&!url.startsWith("https://script.google.com/"))return status("That isn't a Google script link.");write(db.doc("settings/mail").set({url}));status("Email link saved.")};
 
