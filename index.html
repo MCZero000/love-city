@@ -113,6 +113,7 @@ h2.h0{color:#5aa9ff}h2.h1{color:#ff8ac4}
 .pin.p0,.pin.p1{border-width:5px}
 .pin.on{box-shadow:0 0 0 8px #ffd23faa}
 .big2{padding:14px;font-size:18px}.two>button{min-width:0}.v-used{opacity:.75}.stamp{color:#ff5fae;font-weight:800;letter-spacing:2px}
+#mute{position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);right:8px;z-index:1600;padding:2px 8px;font-size:18px;background:transparent;border-color:transparent}
 </style>
 </head>
 <body>
@@ -169,7 +170,7 @@ h2.h0{color:#5aa9ff}h2.h1{color:#ff8ac4}
 </div>
   <div id="t-map" class="tabpage" hidden>
   <div class="wrap"><div id="map"></div><div id="mini" hidden></div></div>
-  <div class="row"><button type="button" id="home">🏠 Basel</button><span class="tag">Tap a place icon to create a mission there, or tap the map to pin a spot. Blue = Mario, pink = Tina. (v14)</span></div>
+  <div class="row"><button type="button" id="home">🏠 Basel</button><span class="tag">Tap a place icon to create a mission there, or tap the map to pin a spot. Blue = Mario, pink = Tina. (v15)</span></div>
   
     <div class="row two"><button type="button" id="pAll">All missions</button><button type="button" id="pNew">Create new mission</button></div>
   <section id="pnl-new" class="tabpage" hidden>
@@ -237,8 +238,15 @@ const exact=t=>places.find(p=>norm(p.n)===norm(t));
 const fail=e=>status("Something failed: "+(e.code||e.message));
 function write(p){p.catch(fail);if(!navigator.onLine)status("Offline: this will sync when you're back online.")}
 
+/* background song: starts at login, loops, can be muted */
+const bg=new Audio("song.mp3?v=15");bg.loop=true;bg.volume=.8;
+let muted=false;try{muted=localStorage.getItem("mute")==="1"}catch(e){}
+const mb=el("button",muted?"🔇":"🔊");mb.id="mute";mb.type="button";mb.setAttribute("aria-label","Music on or off");document.body.append(mb);
+function playBg(){if(!muted)bg.play().catch(()=>{})}
+mb.onclick=()=>{muted=!muted;mb.textContent=muted?"🔇":"🔊";try{localStorage.setItem("mute",muted?"1":"0")}catch(e){}muted?bg.pause():bg.play().catch(()=>{})};
+document.addEventListener("pointerdown",()=>{if(bg.paused)playBg()},{once:true});
 /* sign in */
-$("lf").onsubmit=e=>{e.preventDefault();$("lmsg").textContent="Signing in…";
+$("lf").onsubmit=e=>{e.preventDefault();playBg();$("lmsg").textContent="Signing in…";
   auth.signInWithEmailAndPassword($("email").value.trim(),$("pass").value).catch(x=>$("lmsg").textContent="Couldn't sign in: "+x.code)};
 $("out").onclick=()=>auth.signOut().then(()=>location.reload());
 auth.onAuthStateChanged(u=>{
@@ -406,13 +414,13 @@ function fanfare(ac){if(!ac)return;const t0=ac.currentTime+.05;
   [392,523,659,784].forEach((f,i)=>note(f,i*.13,.25,"sawtooth",.12));
   [523,659,784,1047].forEach(f=>note(f,.6,1.4,"sawtooth",.07));
   [0,.26,.6].forEach(at=>note(65,at,.4,"triangle",.4))}
-function celebrate(q,ac){fanfare(ac);
+function celebrate(q,ac){fanfare(ac);bg.volume=.15;
   const sum=total(q.to)+(+q.pts||0),o=el("div",null,"win");o.setAttribute("role","dialog");
   for(let i=0;i<60;i++){const c=el("i");c.style.cssText=`left:${Math.random()*100}%;background:${["#ffd23f","#ff5fae","#35c492","#35b5e8"][i%4]};animation-delay:${Math.random()*1.2}s;animation-duration:${2+Math.random()*2}s`;o.append(c)}
   const box=el("div",null,"winbox");
   box.append(el("h2","Mission complete!","big"),el("p",q.title),el("b",`+${q.pts} points`),el("p",`${names[q.to]} now has ${sum} points`),
     el("p",q.reward?`🎁 Reward unlocked: ${q.reward}`:"No reward on this one, just glory and love 💘"));
-  const ok=el("button","Continue","primary");ok.onclick=()=>o.remove();box.append(ok);o.append(box);document.body.append(o);ok.focus()}
+  const ok=el("button","Continue","primary");ok.onclick=()=>{o.remove();bg.volume=.8};box.append(ok);o.append(box);document.body.append(o);ok.focus()}
 
 /* deadline, calendar, alerts, email */
 const when=t=>new Date(t).toLocaleString([],{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
