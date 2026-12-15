@@ -95,7 +95,7 @@ main,#login{padding-top:calc(env(safe-area-inset-top,0px) + 48px)}
 .tabpage,.stack{display:grid;gap:14px;min-width:0}
 .stack{gap:8px}
 #app{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 90px)}
-#nav{position:fixed;left:0;right:0;bottom:0;z-index:1500;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#000;border-top:3px solid #ff5fae;padding:8px 10px calc(env(safe-area-inset-bottom,0px) + 8px)}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:1500;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#000;border-top:3px solid #ff5fae;padding:8px 10px calc(env(safe-area-inset-bottom,0px) + 8px)}
 #nav button{display:grid;justify-items:center;gap:0;background:transparent;border-color:transparent;font-size:20px;padding:4px}
 #nav span{font-size:13px}
 #nav button[aria-pressed=true]{background:var(--y);color:#111}
@@ -104,6 +104,15 @@ main,#login{padding-top:calc(env(safe-area-inset-top,0px) + 48px)}
 .item small{display:block;color:var(--mute)}
 .item button{flex:none}
 button:disabled{opacity:.45}
+.two>button{flex:1}
+.c0{border:3px solid #2f8cff}.c1{border:3px solid #ff5fae}
+.c0[aria-pressed=true]{background:#2f8cff;color:#fff}.c1[aria-pressed=true]{background:#ff5fae;color:#fff}
+h2.h0{color:#5aa9ff}h2.h1{color:#ff8ac4}
+.q.p0{border-top-color:#2f8cff}.q.p1{border-top-color:#ff5fae}
+.pin.p0{border-color:#2f8cff}.pin.p1{border-color:#ff5fae}
+.pin.p0,.pin.p1{border-width:5px}
+.pin.on{box-shadow:0 0 0 8px #ffd23faa}
+.big2{padding:14px;font-size:18px}.two>button{min-width:0}.v-used{opacity:.75}.stamp{color:#ff5fae;font-weight:800;letter-spacing:2px}
 </style>
 </head>
 <body>
@@ -122,6 +131,8 @@ button:disabled{opacity:.45}
   <button type="button" id="alert" class="primary" hidden></button>
   <div id="t-main" class="tabpage">
   <header><img id="cover" alt="Our cover picture" hidden><h1>Love<br>City <span>VI</span></h1></header>
+  <p id="who" class="tag"></p>
+  
   <div class="score" id="score"></div>
   <section id="gw">
     <h2 id="gwt">Getaway for 2</h2>
@@ -136,11 +147,14 @@ button:disabled{opacity:.45}
     </form>
     <div class="row" id="gwact"></div>
   </section>
-  <div class="row"><span class="tag">I am</span><button id="me0" type="button">Mario</button><button id="me1" type="button">Tina</button></div>
-  <div class="row"><button id="fIn" type="button">For me</button><button id="fOut" type="button">I sent</button><button id="fDone" type="button">Completed</button></div>
-  <div id="list" style="display:grid;gap:10px"></div>
-  <h2>Rewards</h2>
-  <div id="rewards" style="display:grid;gap:8px"></div>
+  <h2>Latest missions</h2>
+  <div class="row two"><button type="button" id="lm0"></button><button type="button" id="lm1"></button></div>
+  <div id="lmlist" class="stack"></div>
+  <button type="button" id="lmall">See all missions</button>
+  <button type="button" id="mknew" class="primary big2">➕ Create new mission!</button>
+  <h2>Latest rewards</h2>
+  <div id="lrlist" class="stack"></div>
+  <button type="button" id="lrall">See all rewards</button>
   <details><summary>Setup: photo and saved places</summary>
     <div style="display:grid;gap:10px;margin-top:10px">
       <label>Cover picture<input type="file" id="photo" accept="image/*"></label>
@@ -155,9 +169,14 @@ button:disabled{opacity:.45}
 </div>
   <div id="t-map" class="tabpage" hidden>
   <div class="wrap"><div id="map"></div><div id="mini" hidden></div></div>
-  <div class="row"><button type="button" id="home">🏠 Basel</button><span class="tag">Tap a place icon to create a mission there, or tap the map to pin a spot. (v12)</span></div>
-  <h2 id="newh">New mission</h2>
-  <form id="form">
+  <div class="row"><button type="button" id="home">🏠 Basel</button><span class="tag">Tap a place icon to create a mission there, or tap the map to pin a spot. Blue = Mario, pink = Tina. (v14)</span></div>
+  
+    <div class="row two"><button type="button" id="pAll">All missions</button><button type="button" id="pNew">Create new mission</button></div>
+  <section id="pnl-new" class="tabpage" hidden>
+    <h2>Mission is for…</h2>
+    <div class="row two"><button type="button" id="for0" class="c0">Mario</button><button type="button" id="for1" class="c1">Tina</button></div>
+    <h2 id="newh">New mission</h2>
+    <form id="form">
     <button type="button" id="surprise">🎲 Surprise me</button>
     <label>Mission<input id="title" required maxlength="60" placeholder="Bring me an iced coffee"></label>
     <label>Message<input id="note" maxlength="140" placeholder="Pleeease, so sleepy"></label>
@@ -172,17 +191,26 @@ button:disabled{opacity:.45}
     </div>
     <button class="primary" id="send">Send mission</button>
   </form>
+  </section>
+  <section id="pnl-all" class="tabpage">
+    <div class="row two"><button type="button" id="fM" class="c0">Mario's</button><button type="button" id="fT" class="c1">Tina's</button><button type="button" id="fDone">Completed</button></div>
+    <div id="mlist" class="stack"></div>
+  </section>
+  </div>
+  <div id="t-rewards" class="tabpage" hidden>
+    <h2>My rewards</h2><div id="rw-mine" class="stack"></div>
+    <h2 id="rw-oth-h"></h2><div id="rw-oth" class="stack"></div>
+    <h2>Used vouchers</h2><div id="rw-used" class="stack"></div>
   </div>
   <div id="t-shop" class="tabpage" hidden>
     <h2>Reward shop</h2>
     <p id="wallet" class="tag" role="status"></p>
-    <div id="orders" class="stack"></div>
-    <div id="shoplist" class="stack"></div>
+        <div id="shoplist" class="stack"></div>
     <h3>Add your own reward</h3>
     <form id="addshop"><label>Reward<input id="stitle" required maxlength="70" placeholder="Something you'd love"></label>
       <label>Price in points<input id="sprice" type="number" required min="5" max="500" step="5" value="50"></label><button>Add to the shop</button></form>
   </div>
-  <nav id="nav"><button type="button" data-tab="main">🏠<span>Main</span></button><button type="button" data-tab="map">🗺️<span>Map</span></button><button type="button" data-tab="shop">🛍️<span>Shop</span></button></nav>
+  <nav id="nav"><button type="button" data-tab="main">🏠<span>Main</span></button><button type="button" data-tab="map">🗺️<span>Map</span></button><button type="button" data-tab="rewards">🎁<span>Rewards</span></button><button type="button" data-tab="shop">🛍️<span>Shop</span></button></nav>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -201,8 +229,7 @@ firebase.initializeApp({
 const auth=firebase.auth(),db=firebase.firestore();
 const $=id=>document.getElementById(id);
 const names=["Mario","Tina"],HOME=[47.556,7.575];
-let orders=[],extra=[],trip={},hook="",seen=null,quests=[],places=[],me=0,tab="in",sel=null,draft=null,auto=false,spot=null,target=null,map,pins,spots,stops=[],actx=null;
-try{me=+localStorage.getItem("me")||0}catch(e){}
+let orders=[],extra=[],trip={},hook="",seen=null,quests=[],places=[],me=0,panel="all",mf="0",lmv=0,sel=null,draft=null,auto=false,spot=null,target=null,map,pins,spots,stops=[],actx=null;
 function el(t,text,cls){const e=document.createElement(t);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
 const status=t=>$("status").textContent=t,hint=t=>$("pinmsg").textContent=t;
 const norm=t=>t.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim();
@@ -218,6 +245,8 @@ auth.onAuthStateChanged(u=>{
   $("login").hidden=!!u;$("app").hidden=!u;
   stops.forEach(f=>f());stops=[];
   if(!u)return;
+  me=/^tina/i.test(u.email||"")?1:0;target=null;mf=String(me);
+  $("who").textContent="👤 Logged in as "+names[me]+" ("+(u.email||"")+")";
   initMap();
   stops.push(
     db.collection("quests").onSnapshot(s=>{const ids=s.docs.map(d=>d.id);if(seen)s.docs.forEach(d=>{if(!seen.has(d.id))arrived(d.data())});if(seen||!s.metadata?.fromCache)seen=new Set(ids);quests=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.at-a.at);render()},fail),
@@ -237,13 +266,13 @@ function initMap(){
   spots=L.layerGroup().addTo(map);pins=L.layerGroup().addTo(map);
   map.on("click",e=>{
     if(draft||sel||spot){dropDraft();sel=spot=null;render();return}
-    draft=[e.latlng.lat,e.latlng.lng];
+    draft=[e.latlng.lat,e.latlng.lng];panel="new";
     if(!$("place").value.trim()||auto){$("place").value="Pinned spot";auto=true}
-    hint("Pin set. Fill in the form below.");render()});
+    hint("📍 Pinned on the map.");render()});
 }
 const marker=(pos,icon,cls,size,layer)=>L.marker(pos,{icon:L.divIcon({className:"",iconSize:[size,size],html:(()=>{const d=el("div",icon,cls);d.style.width=d.style.height=size+"px";return d})()})}).addTo(layer);
 function dropDraft(){if(!draft)return;draft=null;hint("");if(auto){$("place").value="";auto=false}}
-function centre(pos){map.setView(pos,Math.max(map.getZoom(),16))}
+function centre(pos){if($("t-map").hidden)return;map.setView(pos,Math.max(map.getZoom(),16))}
 function choose(p){sel=spot=null;draft=[p.lat,p.lon];auto=false;$("place").value=p.n;$("sug").textContent="";hint("📍 "+p.n);centre(draft);render()}
 async function geocode(q){
   const u="https://nominatim.openstreetmap.org/search?format=json&limit=1&viewbox=7.40,47.68,7.80,47.45&q="+encodeURIComponent(q);
@@ -266,7 +295,11 @@ $("find").onclick=async()=>{const q=$("place").value.trim();if(!q)return hint("T
   catch(e){hint("Search failed. Tap the map instead.")}};
 
 /* screen */
-function missionFor(i){const p=spot;target=i;tab="out";choose(p);$("form").scrollIntoView({behavior:"smooth",block:"start"});$("title").focus({preventScroll:true})}
+function setTarget(i){target=i;render()}
+function goto(name,id){show(name);setTimeout(()=>{const e=id&&$(id);if(e)e.scrollIntoView({behavior:"smooth",block:"center"})},60)}
+function openAll(f){panel="all";if(f!=null)mf=String(f);render();goto("map","pnl-all")}
+function openNew(i){panel="new";if(i!=null)target=i;render();goto("map","pnl-new")}
+function missionFor(i){const p=spot;openNew(i);if(p)choose(p);$("title").focus({preventScroll:true})}
 function mini(){const B=$("mini"),q=quests.find(x=>x.id===sel);B.hidden=!q&&!spot;B.textContent="";
   if(spot){B.append(el("b",spot.icon+" "+spot.n),el("span",spot.addr));
     names.forEach((n,i)=>{const b=el("button","Create mission for "+n,"primary");b.type="button";b.onclick=()=>missionFor(i);B.append(b)});return}
@@ -274,50 +307,95 @@ function mini(){const B=$("mini"),q=quests.find(x=>x.id===sel);B.hidden=!q&&!spo
   B.append(el("b",q.icon+" "+q.title),el("span",`For ${names[q.to]} · ${q.pts} pts`));
   if(q.place)B.append(el("span","📍 "+q.place));if(q.reward)B.append(el("span","🎁 "+q.reward));
   if(q.due&&!q.done)B.append(timer(q));
-  const m=el("button","See more");m.type="button";m.onclick=()=>{show("main");tab=q.done?"done":q.to===me?"in":"out";render();$("q-"+q.id)?.scrollIntoView({behavior:"smooth",block:"center"})};B.append(m)}
+  const m=el("button","See more");m.type="button";m.onclick=()=>{panel="all";mf=q.done?"done":String(q.to);render();goto("map","q-"+q.id)};B.append(m)}
 function select(q){dropDraft();spot=null;sel=q.id;render()}
 function render(){
   if(!map)return;
-  mini();getaway();shopping();
-  [0,1].forEach(i=>$("me"+i).setAttribute("aria-pressed",me===i));
-  [["fIn","in"],["fOut","out"],["fDone","done"]].forEach(([id,t])=>$(id).setAttribute("aria-pressed",tab===t));
-  $("newh").textContent="New mission for "+names[target??1-me];
+  mini();getaway();shopping();home();rewardsView();
+  [0,1].forEach(i=>$("for"+i).setAttribute("aria-pressed",(target??1-me)===i));
+  [["fM","0"],["fT","1"],["fDone","done"]].forEach(([id,v])=>$(id).setAttribute("aria-pressed",mf===v));
+  $("pnl-new").hidden=panel!=="new";$("pnl-all").hidden=panel!=="all";$("pAll").setAttribute("aria-pressed",panel==="all");$("pNew").setAttribute("aria-pressed",panel==="new");
+  $("newh").textContent="Mission for "+names[target??1-me]+((target??1-me)===me?" (yourself)":"");
   $("score").textContent="";
   [0,1].forEach(i=>{const d=el("div",names[i]);d.append(el("b",total(i)+" pts"));$("score").append(d)});
   spots.clearLayers();pins.clearLayers();$("saved").textContent="";
   places.forEach(p=>{marker([p.lat,p.lon],p.icon,"mk",26,spots).bindTooltip(el("span",p.n)).on("click",()=>{dropDraft();sel=null;spot=p;render()});
     const b=el("button","Remove "+p.n);b.type="button";b.onclick=()=>write(db.doc("places/"+p.id).delete());$("saved").append(b)});
-  quests.filter(q=>!q.done&&q.lat!=null&&(q.to===me||q.id===sel)).forEach(q=>
-    marker([q.lat,q.lon],q.icon,"pin"+(q.id===sel?" on":""),38,pins).setZIndexOffset(1000).on("click",()=>select(q)));
+  const used={};
+  quests.filter(q=>q.lat!=null&&(!q.done||q.id===sel)).forEach(q=>{
+    const k=q.lat.toFixed(4)+","+q.lon.toFixed(4),n=used[k]||0;used[k]=n+1;
+    marker([q.lat,q.lon+n*.0004],q.icon,"pin p"+q.to+(q.id===sel?" on":""),38,pins).setZIndexOffset(q.id===sel?1500:1000).on("click",()=>select(q))});
   if(draft)marker(draft,"📍","pin",38,pins).setZIndexOffset(2000);
-  const L_=$("list");L_.textContent="";
-  const shown=quests.filter(q=>tab==="done"?q.done:!q.done&&(tab==="in"?q.to===me:q.to!==me));
-  if(!shown.length)L_.append(el("p",tab==="in"?"No missions for you yet.":tab==="out"?"Nothing sent. Add a mission below.":"Nothing completed yet.","tag"));
-  shown.forEach(q=>{
-    const c=el("article",null,"q"+(q.done?" done":"")+(q.id===sel?" sel":""));c.id="q-"+q.id;
-    c.onclick=e=>{if(e.target.closest("button,a"))return;select(q)};
-    c.append(el("h3",q.icon+" "+q.title),el("div",`For ${names[q.to]} · ${q.pts} pts`,"tag"));
-    if(q.note)c.append(el("div",q.note));
-    if(q.place)c.append(el("div","📍 "+q.place));
-    if(q.reward)c.append(el("div","🎁 Reward: "+q.reward));
-    if(q.due){c.append(el("div","🗓 By "+(q.dayOnly?new Date(q.due).toLocaleDateString([],{weekday:"short",day:"numeric",month:"short"}):when(q.due))));if(!q.done)c.append(timer(q))}
-    const r=el("div",null,"row");
-    if(q.lat!=null){const v=el("button","Show on map");v.onclick=()=>{show("map");select(q);centre([q.lat,q.lon])};
-      const a=el("a","Directions","btn");a.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q.lat+","+q.lon);a.target="_blank";a.rel="noopener";r.append(v,a)}
-    if(!q.done&&q.to===me){const b=el("button","Mission complete","primary");b.onclick=()=>{const ac=audio();celebrate(q,ac);write(db.doc("quests/"+q.id).update({done:true,doneAt:Date.now()}))};r.append(b)}
+  const L_=$("mlist");L_.textContent="";
+  const shown=quests.filter(q=>mf==="done"?q.done:(!q.done&&q.to===+mf));
+  if(!shown.length)L_.append(el("p",mf==="done"?"Nothing completed yet.":"No active missions for "+names[+mf]+".","tag"));
+  shown.forEach(q=>L_.append(card(q,true)));
+}
+function card(q,onMap){
+  const c=el("article",null,"q p"+q.to+(q.done?" done":"")+(onMap&&q.id===sel?" sel":""));
+  if(onMap){c.id="q-"+q.id;c.onclick=e=>{if(e.target.closest("button,a"))return;select(q);if(q.lat!=null){centre([q.lat,q.lon]);$("map").scrollIntoView({behavior:"smooth",block:"center"})}}}
+  c.append(el("h3",q.icon+" "+q.title),el("div",`For ${names[q.to]} · ${q.pts} pts`+(q.done?" · ✅ done":""),"tag"));
+  if(q.note)c.append(el("div",q.note));
+  if(q.place)c.append(el("div","📍 "+q.place));
+  if(q.reward)c.append(el("div","🎁 Reward: "+q.reward));
+  if(q.due){c.append(el("div","🗓 By "+(q.dayOnly?new Date(q.due).toLocaleDateString([],{weekday:"short",day:"numeric",month:"short"}):when(q.due))));if(!q.done)c.append(timer(q))}
+  const r=el("div",null,"row");
+  if(q.lat!=null){const v=el("button","Show on map");v.onclick=()=>{select(q);goto("map");centre([q.lat,q.lon])};r.append(v);
+    if(onMap){const a=el("a","Directions","btn");a.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q.lat+","+q.lon);a.target="_blank";a.rel="noopener";r.append(a)}}
+  if(!q.done&&q.to===me){const b=el("button","Mission complete","primary");b.onclick=()=>{const ac=audio();celebrate(q,ac);write(db.doc("quests/"+q.id).update({done:true,doneAt:Date.now()}))};r.append(b)}
+  if(q.done&&q.reward){const b=el("button","🎁 Reward","primary");b.onclick=()=>{show("rewards");setTimeout(()=>$("v-q:"+q.id)?.scrollIntoView({behavior:"smooth",block:"center"}),60)};r.append(b)}
+  if(onMap){
     if(q.due&&!q.done){const g=el("a","📅 Add to calendar","btn");g.href=calendar(q);g.target="_blank";g.rel="noopener";r.append(g)}
     const x=el("button",q.done?"Delete":"Cancel");let armed=false;
     x.onclick=()=>{if(!armed){armed=true;x.textContent="Tap again to remove";return}write(db.doc("quests/"+q.id).delete())};
-    r.append(x);c.append(r);
-    if(q.done){const said=[0,1].filter(i=>q["react"+i]).map(i=>names[i]+": "+q["react"+i]);if(said.length)c.append(el("div",said.join("  ·  ")));
-      const f=el("div",null,"row");["❤️","😂","🔥","🙏 Thank you"].forEach(e=>{const b=el("button",e);b.setAttribute("aria-pressed",q["react"+me]===e);b.onclick=()=>write(db.doc("quests/"+q.id).update({["react"+me]:q["react"+me]===e?"":e}));f.append(b)});c.append(f)}
-    L_.append(c)});
-  const R=$("rewards");R.textContent="";
-  const won=quests.filter(q=>q.done&&q.reward&&!q.claimed);
-  if(!won.length)R.append(el("p","Complete a mission with a reward and it shows up here.","tag"));
-  won.forEach(q=>{const c=el("article",null,"q done");c.append(el("h3","🎁 "+q.reward),el("div",`${names[q.to]} earned it with "${q.title}"`,"tag"));
-    if(q.to===me){const b=el("button","I got my reward","primary");b.onclick=()=>write(db.doc("quests/"+q.id).update({claimed:true}));c.append(b)}R.append(c)});
-}
+    r.append(x)}
+  c.append(r);
+  if(onMap&&q.done){const said=[0,1].filter(i=>q["react"+i]).map(i=>names[i]+": "+q["react"+i]);if(said.length)c.append(el("div",said.join("  ·  ")));
+    const f=el("div",null,"row");["❤️","😂","🔥","🙏 Thank you"].forEach(e=>{const b=el("button",e);b.setAttribute("aria-pressed",q["react"+me]===e);b.onclick=()=>write(db.doc("quests/"+q.id).update({["react"+me]:q["react"+me]===e?"":e}));f.append(b)});c.append(f)}
+  return c}
+
+/* main tab */
+function home(){
+  const who=lmv?1-me:me;
+  $("lm0").textContent="My latest";$("lm1").textContent=names[1-me]+"'s latest";
+  $("lm0").setAttribute("aria-pressed",!lmv);$("lm1").setAttribute("aria-pressed",!!lmv);
+  const L=$("lmlist");L.textContent="";const m=quests.filter(q=>q.to===who).slice(0,2);
+  if(!m.length)L.append(el("p","No missions yet.","tag"));m.forEach(q=>L.append(card(q,false)));
+  const R=$("lrlist");R.textContent="";const v=vouchers().filter(x=>x.owner===me).slice(0,2);
+  if(!v.length)R.append(el("p","No rewards yet. Finish a mission with a reward, or visit the Shop.","tag"));
+  v.forEach(x=>R.append(item(x.used?"✅":"🎁",x.title,x.used?"Used":"Ready to use")))}
+/* rewards = vouchers from missions and from the shop */
+function vouchers(){return [
+  ...quests.filter(q=>q.done&&q.reward).map(q=>({key:"q:"+q.id,owner:q.to,title:q.reward,sub:`Earned with "${q.title}"`,at:q.doneAt||q.at,used:!!q.claimed,ref:"quests/"+q.id,field:"claimed"})),
+  ...orders.map(o=>({key:"o:"+o.id,owner:o.by,title:o.title,sub:`Bought with ${o.price} points`,at:o.at,used:!!o.done,ref:"orders/"+o.id,field:"done"}))
+].sort((a,b)=>b.at-a.at)}
+function vcard(v){
+  const c=el("article",null,"q done"+(v.used?" v-used":""));c.id="v-"+v.key;
+  c.append(el("h3","🎁 "+v.title),el("div",`For ${names[v.owner]} · ${v.sub}`,"tag"));
+  if(v.used)c.append(el("div","USED","stamp"));
+  const r=el("div",null,"row"),s=el("button","📤 Share voucher");s.onclick=()=>shareV(v);r.append(s);
+  if(!v.used){const b=el("button","Voucher was used","primary");b.onclick=()=>write(db.doc(v.ref).update({[v.field]:true,usedAt:Date.now()}));r.append(b)}
+  c.append(r);return c}
+function rewardsView(){
+  const all=vouchers(),fill=(id,list,msg)=>{const B=$(id);B.textContent="";if(!list.length)B.append(el("p",msg,"tag"));list.forEach(v=>B.append(vcard(v)))};
+  fill("rw-mine",all.filter(v=>v.owner===me&&!v.used),"Nothing yet. Earn rewards with missions or buy one in the Shop.");
+  $("rw-oth-h").textContent=names[1-me]+"'s rewards";
+  fill("rw-oth",all.filter(v=>v.owner!==me&&!v.used),"Nothing waiting for "+names[1-me]+".");
+  fill("rw-used",all.filter(v=>v.used),"No used vouchers yet.")}
+async function shareV(v){
+  const c=el("canvas");c.width=900;c.height=520;const g=c.getContext("2d");
+  const bg=g.createLinearGradient(0,0,900,520);bg.addColorStop(0,"#2b1055");bg.addColorStop(.6,"#c2338a");bg.addColorStop(1,"#ff9a5a");
+  g.fillStyle=bg;g.fillRect(0,0,900,520);g.strokeStyle="#ffd23f";g.lineWidth=8;g.setLineDash([22,14]);g.strokeRect(24,24,852,472);g.setLineDash([]);
+  g.fillStyle="#fff";g.textAlign="center";g.font="800 34px system-ui,sans-serif";g.fillText("LOVE CITY VI · REWARD VOUCHER",450,100);
+  g.fillStyle="#ffd23f";g.font="800 52px system-ui,sans-serif";
+  const words=v.title.split(" ");let line="",y=230,lines=[];words.forEach(w=>{const n=line?line+" "+w:w;if(g.measureText(n).width>760&&line){lines.push(line);line=w}else line=n});lines.push(line);
+  if(lines.length>2)y=200;lines.slice(0,3).forEach((l,i)=>g.fillText(l,450,y+i*64));
+  g.fillStyle="#fff";g.font="600 30px system-ui,sans-serif";g.fillText("For "+names[v.owner]+" 💘",450,440);
+  g.font="22px system-ui,sans-serif";g.fillText(v.sub,450,480);
+  if(v.used){g.save();g.translate(450,270);g.rotate(-.3);g.strokeStyle=g.fillStyle="#ff2d55";g.lineWidth=10;g.strokeRect(-190,-70,380,140);g.font="900 96px system-ui,sans-serif";g.fillText("USED",0,32);g.restore()}
+  const blob=await new Promise(r=>c.toBlob(r,"image/png")),f=new File([blob],"voucher.png",{type:"image/png"});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"Love City voucher"});return}}catch(e){if(e.name==="AbortError")return}
+  const a=el("a");a.href=URL.createObjectURL(blob);a.download="voucher.png";document.body.append(a);a.click();a.remove();status("Voucher image saved to your downloads.")}
 const total=i=>quests.filter(q=>q.done&&q.to===i).reduce((s,q)=>s+(+q.pts||0),0);
 
 /* celebration */
@@ -352,7 +430,7 @@ function calendar(q){return "https://calendar.google.com/calendar/render?action=
   "&dates="+(q.dayOnly?ymd(q.due)+"/"+ymd(q.due+9e5):stamp(q.due)+"/"+stamp(q.due+(q.len||18e5)))+"&details="+encodeURIComponent(q.note||"")+"&location="+encodeURIComponent(q.place&&q.place!=="Pinned spot"?q.place:q.lat!=null?q.lat+","+q.lon:"")}
 function arrived(q){if(q.to!==me||q.done)return;const a=$("alert");a.textContent="🔔 New mission: "+q.title+" (tap)";a.hidden=false;
   try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
-  if(actx)fanfare(actx);a.onclick=()=>{a.hidden=true;show("main");tab="in";render();$("list").scrollIntoView({behavior:"smooth"})}}
+  if(actx)fanfare(actx);a.onclick=()=>{a.hidden=true;openAll(me)}}
 document.addEventListener("click",()=>audio(),{once:true});
 async function email(q){if(!hook)return;
   try{const token=await auth.currentUser.getIdToken();
@@ -392,7 +470,7 @@ $("gwform").onsubmit=e=>{e.preventDefault();
 setInterval(()=>{if(trip.plan&&trip.ok0&&trip.ok1&&Date.now()>trip.plan.due&&!$("gwact").textContent.includes("We went")&&!$("gwact").textContent.includes("Tap again"))getaway()},30000);
 
 /* tabs */
-function show(name){["main","map","shop"].forEach(n=>$("t-"+n).hidden=n!==name);
+function show(name){["main","map","rewards","shop"].forEach(n=>$("t-"+n).hidden=n!==name);
   document.querySelectorAll("#nav button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tab===name));
   scrollTo(0,0);if(name==="map"&&map)map.invalidateSize()}
 document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>show(b.dataset.tab));
@@ -409,22 +487,21 @@ const SHOP=[["☕","Coffee in bed",20],["🤗","A long cuddle, no phones",20],["
 const balance=i=>Math.max(0,total(i)-orders.filter(o=>o.by===i).reduce((n,o)=>n+(+o.price||0),0));
 function item(icon,title,sub){const d=el("div",null,"item"),s=el("span",icon+" "+title);s.append(el("small",sub));d.append(s);return d}
 function shopping(){const have=balance(me);$("wallet").textContent=`${names[me]}, you have ${have} points to spend. ${names[1-me]} delivers.`;
-  const O=$("orders");O.textContent="";
-  orders.filter(o=>!o.done).forEach(o=>{const d=item("⏳",o.title,o.by===me?`Waiting for ${names[1-me]} to deliver`:`You owe ${names[o.by]} this`);d.style.border="2px solid var(--y)";
-    if(o.by===me){const b=el("button","Got it","primary");b.onclick=()=>write(db.doc("orders/"+o.id).update({done:true}));d.append(b)}O.append(d)});
   const L=$("shoplist");L.textContent="";
   [...SHOP.map(([icon,title,price])=>({icon,title,price})),...extra.map(e=>({icon:"⭐",title:e.title,price:+e.price,id:e.id}))].sort((a,b)=>a.price-b.price).forEach(r=>{
     const d=item(r.icon,r.title,r.price+" points"),b=el("button","Get","primary");b.disabled=have<r.price;let armed=false;
     b.onclick=()=>{if(!armed){armed=true;b.textContent="Sure?";return}
-      write(db.collection("orders").add({by:me,title:r.title,price:r.price,at:Date.now(),done:false}));
+      write(db.collection("orders").add({by:me,title:r.title,price:r.price,at:Date.now(),done:false}));status("🎁 Added to your Rewards tab.");
       email({kind:"reward",title:"Reward claimed: "+r.title,note:names[me]+" spent "+r.price+" points.",pts:0,reward:r.title,to:1-me})};
     d.append(b);if(r.id){const x=el("button","✕");x.setAttribute("aria-label","Remove "+r.title);x.onclick=()=>write(db.doc("shop/"+r.id).delete());d.append(x)}L.append(d)})}
 $("addshop").onsubmit=e=>{e.preventDefault();const title=$("stitle").value.trim(),price=+$("sprice").value;if(!title||!price)return;
   write(db.collection("shop").add({title,price}));$("stitle").value=""};
 
 /* controls */
-[0,1].forEach(i=>$("me"+i).onclick=()=>{me=i;target=null;try{localStorage.setItem("me",i)}catch(e){}render()});
-[["fIn","in"],["fOut","out"],["fDone","done"]].forEach(([id,t])=>$(id).onclick=()=>{tab=t;render()});
+[0,1].forEach(i=>{$("for"+i).onclick=()=>setTarget(i);$("lm"+i).onclick=()=>{lmv=i;render()}});
+[["fM","0"],["fT","1"],["fDone","done"]].forEach(([id,v])=>$(id).onclick=()=>{mf=v;render()});
+$("pAll").onclick=()=>{panel="all";render()};$("pNew").onclick=()=>{panel="new";render()};
+$("mknew").onclick=()=>openNew();$("lrall").onclick=()=>show("rewards");$("lmall").onclick=()=>openAll(lmv?1-me:me);
 $("home").onclick=()=>map.setView(HOME,13);
 $("form").onsubmit=async e=>{e.preventDefault();$("send").disabled=true;
   const place=$("place").value.trim(),known=exact(place);
@@ -432,8 +509,9 @@ $("form").onsubmit=async e=>{e.preventDefault();$("send").disabled=true;
   if(!pos&&place){try{const r=await geocode(place);if(r)pos=[r.lat,r.lon]}catch(x){}}
   const {due,dayOnly}=deadline();
   const quest={title:$("title").value.trim(),note:$("note").value.trim(),place,reward:$("reward").value.trim(),icon:$("icon").value,pts:+$("pts").value,to:target??1-me,done:false,at:Date.now(),due,dayOnly,...(pos?{lat:pos[0],lon:pos[1]}:{})};
-  write(db.collection("quests").add(quest));email(quest);
-  const sentTo=target??1-me;$("form").reset();draft=null;auto=false;target=null;hint("");tab=sentTo===me?"in":"out";$("send").disabled=false;render()};
+  const ref=db.collection("quests").doc();write(ref.set(quest));email(quest);
+  $("form").reset();draft=null;auto=false;target=null;spot=null;hint("");panel="all";mf=String(quest.to);sel=ref.id;$("send").disabled=false;
+  show("map");render();if(pos)centre(pos)};
 $("impb").onclick=async()=>{const lines=$("imp").value.split("\n").filter(l=>l.trim()),bad=[];$("impb").disabled=true;
   for(const line of lines){const [icon,n,addr]=line.split("|").map(x=>(x||"").trim());
     status("Adding "+(n||line)+"…");
