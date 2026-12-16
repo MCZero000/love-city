@@ -114,6 +114,7 @@ h2.h0{color:#5aa9ff}h2.h1{color:#ff8ac4}
 .pin.on{box-shadow:0 0 0 8px #ffd23faa}
 .big2{padding:14px;font-size:18px}.two>button{min-width:0}.v-used{opacity:.75}.stamp{color:#ff5fae;font-weight:800;letter-spacing:2px}
 #mute{position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);right:8px;z-index:1600;padding:2px 8px;font-size:18px;background:transparent;border-color:transparent}
+.cfnote{background:#ffd23f;color:#111;border-radius:8px;padding:10px 12px;font-weight:800;margin:0}
 </style>
 </head>
 <body>
@@ -133,6 +134,7 @@ h2.h0{color:#5aa9ff}h2.h1{color:#ff8ac4}
   <div id="t-main" class="tabpage">
   <header><img id="cover" alt="Our cover picture" hidden><h1>Love<br>City <span>VI</span></h1></header>
   <p id="who" class="tag"></p>
+  <div id="cfbox"></div>
   
   <div class="score" id="score"></div>
   <section id="gw">
@@ -170,7 +172,7 @@ h2.h0{color:#5aa9ff}h2.h1{color:#ff8ac4}
 </div>
   <div id="t-map" class="tabpage" hidden>
   <div class="wrap"><div id="map"></div><div id="mini" hidden></div></div>
-  <div class="row"><button type="button" id="home">🏠 Basel</button><span class="tag">Tap a place icon to create a mission there, or tap the map to pin a spot. Blue = Mario, pink = Tina. (v15)</span></div>
+  <div class="row"><button type="button" id="home">🏠 Basel</button><span class="tag">Tap a place icon to create a mission there, or tap the map to pin a spot. Blue = Mario, pink = Tina. (v16)</span></div>
   
     <div class="row two"><button type="button" id="pAll">All missions</button><button type="button" id="pNew">Create new mission</button></div>
   <section id="pnl-new" class="tabpage" hidden>
@@ -230,7 +232,7 @@ firebase.initializeApp({
 const auth=firebase.auth(),db=firebase.firestore();
 const $=id=>document.getElementById(id);
 const names=["Mario","Tina"],HOME=[47.556,7.575];
-let orders=[],extra=[],trip={},hook="",seen=null,quests=[],places=[],me=0,panel="all",mf="0",lmv=0,sel=null,draft=null,auto=false,spot=null,target=null,map,pins,spots,stops=[],actx=null;
+let announced=false,orders=[],extra=[],trip={},hook="",seen=null,quests=[],places=[],me=0,panel="all",mf="0",lmv=0,sel=null,draft=null,auto=false,spot=null,target=null,map,pins,spots,stops=[],actx=null;
 function el(t,text,cls){const e=document.createElement(t);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
 const status=t=>$("status").textContent=t,hint=t=>$("pinmsg").textContent=t;
 const norm=t=>t.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim();
@@ -257,7 +259,12 @@ auth.onAuthStateChanged(u=>{
   $("who").textContent="👤 Logged in as "+names[me]+" ("+(u.email||"")+")";
   initMap();
   stops.push(
-    db.collection("quests").onSnapshot(s=>{const ids=s.docs.map(d=>d.id);if(seen)s.docs.forEach(d=>{if(!seen.has(d.id))arrived(d.data())});if(seen||!s.metadata?.fromCache)seen=new Set(ids);quests=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.at-a.at);render()},fail),
+    db.collection("quests").onSnapshot(s=>{const ids=s.docs.map(d=>d.id),prev=Object.fromEntries(quests.map(q=>[q.id,q])),had=!!seen;if(seen)s.docs.forEach(d=>{if(!seen.has(d.id))arrived(d.data())});if(seen||!s.metadata?.fromCache)seen=new Set(ids);quests=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.at-a.at);
+      if(had)quests.forEach(q=>{const o=prev[q.id];if(!o)return;
+        if(q.done&&!o.done&&q.to===me){celebrate(q,audio())}
+        else if(q.finished&&!q.done&&!o.finished&&q.to!==me)confirmAlert(names[q.to]+" finished a mission!")});
+      else if(!s.metadata?.fromCache&&!announced){announced=true;if(toConfirm().length)confirmAlert("Welcome back!")}
+      render()},fail),
     db.collection("orders").onSnapshot(s=>{orders=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.at-a.at);render()},fail),
     db.collection("shop").onSnapshot(s=>{extra=s.docs.map(d=>({...d.data(),id:d.id}));render()},fail),
     db.collection("places").onSnapshot(s=>{places=s.docs.map(d=>({...d.data(),id:d.id}));render()},fail),
@@ -335,14 +342,17 @@ function render(){
     marker([q.lat,q.lon+n*.0004],q.icon,"pin p"+q.to+(q.id===sel?" on":""),38,pins).setZIndexOffset(q.id===sel?1500:1000).on("click",()=>select(q))});
   if(draft)marker(draft,"📍","pin",38,pins).setZIndexOffset(2000);
   const L_=$("mlist");L_.textContent="";
-  const shown=quests.filter(q=>mf==="done"?q.done:(!q.done&&q.to===+mf));
+  const rank=q=>q.done?2:q.to!==me?0:1;
+  const shown=quests.filter(q=>mf==="done"?(q.done||q.finished):(!q.done&&q.to===+mf)).sort((a,b)=>mf==="done"?rank(a)-rank(b)||(b.at-a.at):0);
+  const nc=toConfirm().length;$("fDone").textContent="Completed"+(nc?" ("+nc+")":"");
+  if(mf==="done"&&nc)L_.append(el("p","🔔 You have "+nc+" mission"+(nc>1?"s":"")+" to confirm","cfnote"));
   if(!shown.length)L_.append(el("p",mf==="done"?"Nothing completed yet.":"No active missions for "+names[+mf]+".","tag"));
   shown.forEach(q=>L_.append(card(q,true)));
 }
 function card(q,onMap){
   const c=el("article",null,"q p"+q.to+(q.done?" done":"")+(onMap&&q.id===sel?" sel":""));
   if(onMap){c.id="q-"+q.id;c.onclick=e=>{if(e.target.closest("button,a"))return;select(q);if(q.lat!=null){centre([q.lat,q.lon]);$("map").scrollIntoView({behavior:"smooth",block:"center"})}}}
-  c.append(el("h3",q.icon+" "+q.title),el("div",`For ${names[q.to]} · ${q.pts} pts`+(q.done?" · ✅ done":""),"tag"));
+  c.append(el("h3",q.icon+" "+q.title),el("div",`For ${names[q.to]} · ${q.pts} pts`+(q.done?" · ✅ done":q.finished?" · ⏳ to confirm":""),"tag"));
   if(q.note)c.append(el("div",q.note));
   if(q.place)c.append(el("div","📍 "+q.place));
   if(q.reward)c.append(el("div","🎁 Reward: "+q.reward));
@@ -350,7 +360,11 @@ function card(q,onMap){
   const r=el("div",null,"row");
   if(q.lat!=null){const v=el("button","Show on map");v.onclick=()=>{select(q);goto("map");centre([q.lat,q.lon])};r.append(v);
     if(onMap){const a=el("a","Directions","btn");a.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q.lat+","+q.lon);a.target="_blank";a.rel="noopener";r.append(a)}}
-  if(!q.done&&q.to===me){const b=el("button","Mission complete","primary");b.onclick=()=>{const ac=audio();celebrate(q,ac);write(db.doc("quests/"+q.id).update({done:true,doneAt:Date.now()}))};r.append(b)}
+  if(!q.done&&q.to===me&&!q.finished){const b=el("button","✅ I finished it","primary");b.onclick=()=>{write(db.doc("quests/"+q.id).update({finished:true,finishedAt:Date.now()}));status("Sent! "+names[1-me]+" has to confirm it.")};r.append(b)}
+  if(!q.done&&q.finished){
+    if(q.to===me)c.append(el("div","⏳ Waiting for "+names[1-me]+" to confirm","stamp"));
+    else{const b=el("button","✅ Confirm","primary");b.onclick=()=>{write(db.doc("quests/"+q.id).update({done:true,doneAt:Date.now()}));status("Confirmed. "+names[q.to]+" gets the points and reward!")};
+      const n=el("button","↩ Not yet");n.onclick=()=>write(db.doc("quests/"+q.id).update({finished:false}));r.append(b,n)}}
   if(q.done&&q.reward){const b=el("button","🎁 Reward","primary");b.onclick=()=>{show("rewards");setTimeout(()=>$("v-q:"+q.id)?.scrollIntoView({behavior:"smooth",block:"center"}),60)};r.append(b)}
   if(onMap){
     if(q.due&&!q.done){const g=el("a","📅 Add to calendar","btn");g.href=calendar(q);g.target="_blank";g.rel="noopener";r.append(g)}
@@ -364,6 +378,8 @@ function card(q,onMap){
 
 /* main tab */
 function home(){
+  const nc=toConfirm().length,B=$("cfbox");B.textContent="";
+  if(nc){const b=el("button","🔔 You have "+nc+" mission"+(nc>1?"s":"")+" to confirm","primary big2");b.type="button";b.onclick=()=>openAll("done");B.append(b)}
   const who=lmv?1-me:me;
   $("lm0").textContent="My latest";$("lm1").textContent=names[1-me]+"'s latest";
   $("lm0").setAttribute("aria-pressed",!lmv);$("lm1").setAttribute("aria-pressed",!!lmv);
@@ -436,6 +452,9 @@ const ymd=t=>{const d=new Date(t),pad=n=>String(n).padStart(2,"0");return d.getF
 const stamp=t=>new Date(t).toISOString().replace(/[-:]|\.\d{3}/g,"");
 function calendar(q){return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent("Love City: "+q.title)+
   "&dates="+(q.dayOnly?ymd(q.due)+"/"+ymd(q.due+9e5):stamp(q.due)+"/"+stamp(q.due+(q.len||18e5)))+"&details="+encodeURIComponent(q.note||"")+"&location="+encodeURIComponent(q.place&&q.place!=="Pinned spot"?q.place:q.lat!=null?q.lat+","+q.lon:"")}
+const toConfirm=()=>quests.filter(q=>q.finished&&!q.done&&q.to!==me);
+function confirmAlert(h){const n=toConfirm().length;if(!n)return;const a=$("alert");a.textContent="🔔 "+h+" You have "+n+" mission"+(n>1?"s":"")+" to confirm (tap)";a.hidden=false;
+  try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}a.onclick=()=>{a.hidden=true;openAll("done")}}
 function arrived(q){if(q.to!==me||q.done)return;const a=$("alert");a.textContent="🔔 New mission: "+q.title+" (tap)";a.hidden=false;
   try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
   if(actx)fanfare(actx);a.onclick=()=>{a.hidden=true;openAll(me)}}
