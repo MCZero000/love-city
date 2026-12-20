@@ -175,7 +175,7 @@ h2.h0{color:#5aa9ff}h2.h1{color:#ff8ac4}
 </div>
   <div id="t-map" class="tabpage" hidden>
   <div class="wrap"><div id="map"></div><div id="mini" hidden></div></div>
-  <div class="row"><button type="button" id="home">🏠 Basel</button><span class="tag">Tap a place icon to create a mission there, or tap the map to pin a spot. Blue = Mario, pink = Tina. (v27)</span></div>
+  <div class="row"><button type="button" id="home">🏠 Basel</button><span class="tag">Tap a place icon to create a mission there, or tap the map to pin a spot. Blue = Mario, pink = Tina. (v28)</span></div>
   
     <div class="row two"><button type="button" id="pAll">All missions</button><button type="button" id="pNew">Create new mission</button></div>
   <section id="pnl-new" class="tabpage" hidden>
@@ -635,7 +635,7 @@ function barricade(cx,y){const s=sc(y),X=pX(cx,y),Y=pY(y);x.save();x.translate(X
 function item(i){const s=sc(i.y),E={h:["❤️",30],m:["💖",52],s:["🛡️",34],n:["⚡",36],g:["🧲",34],b:["💰",64]}[i.k];
   const X=pX(i.x,i.y),Y=pY(i.y);x.save();x.textAlign="center";
   if(i.k==="m"||i.k==="b"){x.shadowColor="#ffd23f";x.shadowBlur=24}
-  x.font=Math.round(E[1]*s)+"px serif";x.fillText(E[0],X,Y+E[1]*s/3);x.restore();
+  x.globalAlpha=1;x.fillStyle="#000";x.font=Math.round(E[1]*s)+"px serif";x.fillText(E[0],X,Y+E[1]*s/3);x.restore();
   if(i.k==="b"){x.fillStyle="#ffd23f";x.font="800 "+Math.round(16*s)+"px system-ui,sans-serif";x.textAlign="center";x.fillText("+100",X,Y-34*s)}}
 function sky(){const g=x.createLinearGradient(0,0,0,HZ);g.addColorStop(0,"#1c0b3d");g.addColorStop(.6,"#b82f86");g.addColorStop(1,"#ff9a5a");x.fillStyle=g;x.fillRect(-20,-20,W+40,HZ+20);
   x.fillStyle="#ffd23f";x.beginPath();x.arc(W/2,HZ,46,Math.PI,0);x.fill();
@@ -658,7 +658,7 @@ function draw(){
     const k=Math.round((y-o)/60+S.off/60)%2?"#ff5fae":"#ffd23f";   /* rumble strips */
     quad(RX-10,RX,a,b2+30,k);quad(W-RX,W-RX+10,a,b2+30,k)}
   /* scenery drifts out to the sides as you pass it */
-  S.deco.forEach(d=>{if(d.y<0)return;const s=sc(d.y);x.font=Math.round(64*s)+"px serif";x.textAlign="center";x.fillText(d.e,pX(d.side?W+10:-10,d.y),pY(d.y))});
+  S.deco.forEach(d=>{if(d.y<0)return;const s=sc(d.y);x.fillStyle="#000";x.font=Math.round(64*s)+"px serif";x.textAlign="center";x.fillText(d.e,pX(d.side?W+10:-10,d.y),pY(d.y))});
   /* things on the road, far to near */
   const things=[...S.items.map(i=>({y:i.y,f:()=>item(i)})),...S.cars.map(k=>({y:k.y,f:()=>k.bar?barricade(LX(k.l),k.y):drawSpr(carSpr(k.col),LX(k.l),k.y,1,2.4)}))].filter(t=>t.y>0).sort((a,b)=>a.y-b.y);
   things.forEach(t=>t.f());
@@ -693,7 +693,7 @@ function row(base){S.since=0;S.safe=Math.max(0,Math.min(2,S.safe+Math.floor(Math
   else if(Math.random()<.3){const r=Math.random();k=r<.76?"h":r<.82?"m":r<.86?"s":"n"}
   if(k)S.items.push({x:LX(rnd(free)),y:-40,k})}
 function pick(i){const k=i.k;
-  if(k==="h"){S.hc++;S.bonus+=5;S.pol-=.04}
+  if(k==="h"){S.hc++;S.bonus+=5;S.pol-=.06}
   if(k==="m"){S.bonus+=30;S.pol-=.3;S.flash="💖 MEGA HEART +30";S.flashT=1.2}
   if(k==="s"){S.shield=true;S.flash="🛡️ SHIELD";S.flashT=1}
   if(k==="n"){S.nitro=4;S.pol=Math.max(0,S.pol-.15);S.flash="⚡ NITRO!";S.flashT=1}
