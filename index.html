@@ -95,7 +95,7 @@ main,#login{padding-top:calc(env(safe-area-inset-top,0px) + 48px)}
 .tabpage,.stack{display:grid;gap:14px;min-width:0}
 .stack{gap:8px}
 #app{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 90px)}
-#nav{position:fixed;left:0;right:0;bottom:0;z-index:1500;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#000;border-top:3px solid #ff5fae;padding:8px 10px calc(env(safe-area-inset-bottom,0px) + 8px)}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:1500;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:#000;border-top:3px solid #ff5fae;padding:8px 10px calc(env(safe-area-inset-bottom,0px) + 8px)}
 #nav button{display:grid;justify-items:center;gap:0;background:transparent;border-color:transparent;font-size:20px;padding:4px}
 #nav span{font-size:13px}
 #nav button[aria-pressed=true]{background:var(--y);color:#111}
@@ -115,6 +115,8 @@ h2.h0{color:#5aa9ff}h2.h1{color:#ff8ac4}
 .big2{padding:14px;font-size:18px}.two>button{min-width:0}.v-used{opacity:.75}.stamp{color:#ff5fae;font-weight:800;letter-spacing:2px}
 #mute{position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);right:8px;z-index:1600;padding:2px 8px;font-size:18px;background:transparent;border-color:transparent}
 .cfnote{background:#ffd23f;color:#111;border-radius:8px;padding:10px 12px;font-weight:800;margin:0}
+#gc{width:100%;max-width:420px;justify-self:center;aspect-ratio:9/14;border:3px solid #ff5fae;border-radius:12px;touch-action:none;background:#1a1330}
+#nav span{font-size:11px}
 </style>
 </head>
 <body>
@@ -172,7 +174,7 @@ h2.h0{color:#5aa9ff}h2.h1{color:#ff8ac4}
 </div>
   <div id="t-map" class="tabpage" hidden>
   <div class="wrap"><div id="map"></div><div id="mini" hidden></div></div>
-  <div class="row"><button type="button" id="home">🏠 Basel</button><span class="tag">Tap a place icon to create a mission there, or tap the map to pin a spot. Blue = Mario, pink = Tina. (v16)</span></div>
+  <div class="row"><button type="button" id="home">🏠 Basel</button><span class="tag">Tap a place icon to create a mission there, or tap the map to pin a spot. Blue = Mario, pink = Tina. (v17)</span></div>
   
     <div class="row two"><button type="button" id="pAll">All missions</button><button type="button" id="pNew">Create new mission</button></div>
   <section id="pnl-new" class="tabpage" hidden>
@@ -205,6 +207,14 @@ h2.h0{color:#5aa9ff}h2.h1{color:#ff8ac4}
     <h2 id="rw-oth-h"></h2><div id="rw-oth" class="stack"></div>
     <h2>Used vouchers</h2><div id="rw-used" class="stack"></div>
   </div>
+  <div id="t-game" class="tabpage" hidden>
+    <h2>Love City Run</h2>
+    <p class="tag">Tap the left or right side of the road (or swipe) to change lane. Dodge the cars, collect ❤️.</p>
+    <canvas id="gc" aria-label="Love City Run game"></canvas>
+    <p id="gmsg" class="tag" role="status"></p>
+    <button type="button" id="gstart" class="primary big2">▶ Play</button>
+    <div class="score" id="gscore"></div>
+  </div>
   <div id="t-shop" class="tabpage" hidden>
     <h2>Reward shop</h2>
     <p id="wallet" class="tag" role="status"></p>
@@ -213,7 +223,7 @@ h2.h0{color:#5aa9ff}h2.h1{color:#ff8ac4}
     <form id="addshop"><label>Reward<input id="stitle" required maxlength="70" placeholder="Something you'd love"></label>
       <label>Price in points<input id="sprice" type="number" required min="5" max="500" step="5" value="50"></label><button>Add to the shop</button></form>
   </div>
-  <nav id="nav"><button type="button" data-tab="main">🏠<span>Main</span></button><button type="button" data-tab="map">🗺️<span>Map</span></button><button type="button" data-tab="rewards">🎁<span>Rewards</span></button><button type="button" data-tab="shop">🛍️<span>Shop</span></button></nav>
+  <nav id="nav"><button type="button" data-tab="main">🏠<span>Main</span></button><button type="button" data-tab="map">🗺️<span>Map</span></button><button type="button" data-tab="rewards">🎁<span>Rewards</span></button><button type="button" data-tab="game">🏎️<span>Game</span></button><button type="button" data-tab="shop">🛍️<span>Shop</span></button></nav>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -232,7 +242,7 @@ firebase.initializeApp({
 const auth=firebase.auth(),db=firebase.firestore();
 const $=id=>document.getElementById(id);
 const names=["Mario","Tina"],HOME=[47.556,7.575];
-let announced=false,orders=[],extra=[],trip={},hook="",seen=null,quests=[],places=[],me=0,panel="all",mf="0",lmv=0,sel=null,draft=null,auto=false,spot=null,target=null,map,pins,spots,stops=[],actx=null;
+let best={},announced=false,orders=[],extra=[],trip={},hook="",seen=null,quests=[],places=[],me=0,panel="all",mf="0",lmv=0,sel=null,draft=null,auto=false,spot=null,target=null,map,pins,spots,stops=[],actx=null;
 function el(t,text,cls){const e=document.createElement(t);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
 const status=t=>$("status").textContent=t,hint=t=>$("pinmsg").textContent=t;
 const norm=t=>t.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim();
@@ -269,6 +279,7 @@ auth.onAuthStateChanged(u=>{
     db.collection("shop").onSnapshot(s=>{extra=s.docs.map(d=>({...d.data(),id:d.id}));render()},fail),
     db.collection("places").onSnapshot(s=>{places=s.docs.map(d=>({...d.data(),id:d.id}));render()},fail),
     db.doc("settings/getaway").onSnapshot(d=>{trip=(d.exists&&d.data())||{};render()},fail),
+    db.doc("settings/game").onSnapshot(d=>{best=(d.exists&&d.data())||{};gameScores()},fail),
     db.doc("settings/mail").onSnapshot(d=>{hook=(d.exists&&d.data().url)||"";$("hook").value=hook},fail),
     db.doc("settings/cover").onSnapshot(d=>{const src=d.exists&&d.data().src;if(src&&src.startsWith("data:image/")){$("cover").src=src;$("cover").hidden=false}},fail));
 });
@@ -497,7 +508,7 @@ $("gwform").onsubmit=e=>{e.preventDefault();
 setInterval(()=>{if(trip.plan&&trip.ok0&&trip.ok1&&Date.now()>trip.plan.due&&!$("gwact").textContent.includes("We went")&&!$("gwact").textContent.includes("Tap again"))getaway()},30000);
 
 /* tabs */
-function show(name){["main","map","rewards","shop"].forEach(n=>$("t-"+n).hidden=n!==name);
+function show(name){["main","map","rewards","game","shop"].forEach(n=>$("t-"+n).hidden=n!==name);
   document.querySelectorAll("#nav button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tab===name));
   scrollTo(0,0);if(name==="map"&&map)map.invalidateSize()}
 document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>show(b.dataset.tab));
@@ -551,6 +562,49 @@ function upload(input,path){$(input).onchange=async()=>{const f=$(input).files[0
     c.getContext("2d").drawImage(img,0,0,c.width,c.height);
     await db.doc(path).set({src:c.toDataURL("image/jpeg",.8)});status("Picture saved.")}catch(e){fail(e)}}}
 upload("photo","settings/cover");
+
+/* Love City Run: top-down car game, best scores shared */
+function gameScores(){const S=$("gscore");if(!S)return;S.textContent="";[0,1].forEach(i=>{const d=el("div",names[i]+" best");d.append(el("b",(best["best"+i]||0)+" pts"));S.append(d)})}
+(function(){
+const c=$("gc"),x=c.getContext("2d"),W=360,H=560,LW=W/3,PY=H-100;c.width=W;c.height=H;
+let dist=0,lane,px,cars,hearts,off,speed,score,hc,run=false,last=0,spawn,dead=false;
+function reset(){lane=1;px=LW*1.5;cars=[];hearts=[];off=0;dist=0;speed=200;score=0;hc=0;spawn=.6;dead=false}
+function body(cx,y,col){x.fillStyle="#0006";x.fillRect(cx-17,y-27,38,62);x.fillStyle=col;x.beginPath();x.roundRect(cx-18,y-32,36,64,8);x.fill();
+  x.fillStyle="#111a";x.fillRect(cx-13,y-14,26,13);x.fillRect(cx-13,y+12,26,8);x.fillStyle="#fff";x.fillRect(cx-15,y-31,8,4);x.fillRect(cx+7,y-31,8,4)}
+function draw(){
+  x.fillStyle="#2b2b3d";x.fillRect(0,0,W,H);
+  x.fillStyle="#ff5fae";x.fillRect(0,0,6,H);x.fillRect(W-6,0,6,H);x.fillStyle="#ffd23f";x.fillRect(6,0,3,H);x.fillRect(W-9,0,3,H);
+  x.fillStyle="#ffffff55";for(let l=1;l<3;l++)for(let y=-60+off%60;y<H;y+=60)x.fillRect(l*LW-2,y,4,30);
+  hearts.forEach(h=>{x.font="30px serif";x.textAlign="center";x.fillText("❤️",h.l*LW+LW/2,h.y+10)});
+  cars.forEach(k=>body(k.l*LW+LW/2,k.y,k.col));
+  body(px,PY,"#ff5fae");
+  x.fillStyle="#fff";x.font="800 20px system-ui,sans-serif";x.textAlign="left";x.fillText("❤️ "+hc+"   "+score+" pts",16,34);
+  if(dead){x.fillStyle="#000a";x.fillRect(0,H/2-70,W,140);x.fillStyle="#ffd23f";x.font="800 40px system-ui,sans-serif";x.textAlign="center";x.fillText("CRASH!",W/2,H/2-8);x.fillStyle="#fff";x.font="600 22px system-ui,sans-serif";x.fillText(score+" pts",W/2,H/2+30)}}
+function step(dt){
+  speed=Math.min(520,speed+dt*8);off+=speed*dt;dist+=speed*dt/10;score=Math.floor(dist)+hc*25;
+  px+=((lane*LW+LW/2)-px)*Math.min(1,dt*14);
+  spawn-=dt;if(spawn<0){spawn=Math.max(.35,1.0-speed/900)*(.7+Math.random()*.6);const l=Math.floor(Math.random()*3);
+    if(Math.random()<.3)hearts.push({l,y:-30});else cars.push({l,y:-50,col:["#35b5e8","#ffd23f","#35c492","#9b6bff"][Math.floor(Math.random()*4)]})}
+  cars.forEach(k=>k.y+=speed*.55*dt);hearts.forEach(h=>h.y+=speed*dt*.8);
+  hearts=hearts.filter(h=>{if(Math.abs(h.l*LW+LW/2-px)<30&&Math.abs(h.y-PY)<40){hc++;return false}return h.y<H+40});
+  cars=cars.filter(k=>k.y<H+60);
+  if(cars.some(k=>Math.abs(k.l*LW+LW/2-px)<32&&Math.abs(k.y-PY)<58))over()}
+function over(){run=false;dead=true;draw();
+  $("gmsg").textContent=score>(best["best"+me]||0)?"🏆 New best: "+score+" pts!":"You scored "+score+". Your best is "+(best["best"+me]||0)+".";
+  if(score>(best["best"+me]||0)){best["best"+me]=score;write(db.doc("settings/game").set({["best"+me]:score},{merge:true}));gameScores()}
+  $("gstart").textContent="▶ Play again"}
+function loop(ts){if(!run)return;if($("t-game").hidden){run=false;$("gstart").textContent="▶ Play";return}
+  const dt=Math.min(.05,(ts-last)/1000);last=ts;step(dt);if(run){draw();requestAnimationFrame(loop)}}
+function start(){audio();reset();run=true;$("gmsg").textContent="";$("gstart").textContent="Playing…";last=performance.now();requestAnimationFrame(loop)}
+function move(d){if(run)lane=Math.max(0,Math.min(2,lane+d))}
+let sx=null;
+c.addEventListener("pointerdown",e=>{sx=e.clientX;if(!run)return;const r=c.getBoundingClientRect();move(e.clientX-r.left<r.width/2?-1:1);e.preventDefault()});
+c.addEventListener("pointermove",e=>{if(sx!=null&&run&&Math.abs(e.clientX-sx)>50){move(e.clientX>sx?1:-1);sx=e.clientX}});
+c.addEventListener("pointerup",()=>sx=null);
+document.addEventListener("keydown",e=>{if(e.key==="ArrowLeft")move(-1);if(e.key==="ArrowRight")move(1)});
+$("gstart").onclick=()=>{if(!run)start()};
+reset();draw();gameScores();
+})();
 </script>
 </body>
 </html>
